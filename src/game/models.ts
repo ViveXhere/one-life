@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GlbAssetKey, GlbAssetRegistry, findAnimationClip } from './assets';
+import { SceneryProp } from './levels';
 import { WeaponLevelId } from './types';
 
 export type EnemyAnimState = 'IDLE' | 'WALK' | 'ATTACK' | 'HIT' | 'DEATH';
@@ -1361,4 +1362,246 @@ export function buildBunkerCeilingArchitecture(
     group,
     disposables: [beamGeo, beamMat, pipeGeo, pipeMat],
   };
+}
+
+/**
+ * 3D Scenery Landmarks for the 5 World Themes:
+ * Jungle (Tree, Rock), Cargo Ship (Container, Crane), City (Skyscraper, Streetlamp),
+ * Spaceship (Rib Arch, Shuttle Pod), and Main Centre (Command Monument).
+ */
+export function buildWorldSceneryProp(prop: SceneryProp): {
+  group: THREE.Group;
+  disposables: { dispose: () => void }[];
+} {
+  const group = new THREE.Group();
+  const disposables: { dispose: () => void }[] = [];
+  group.position.set(prop.x, -2.5, prop.z);
+  if (prop.rotY) group.rotation.y = prop.rotY;
+
+  const track = <T extends { dispose: () => void }>(item: T): T => {
+    disposables.push(item);
+    return item;
+  };
+
+  if (prop.kind === 'TREE') {
+    const h = prop.h ?? 10;
+    const trunkMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.92, metalness: 0.04 }),
+    );
+    const leafMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78, metalness: 0.05 }),
+    );
+    const leafLightMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75, metalness: 0.05 }),
+    );
+
+    const trunkGeo = track(new THREE.CylinderGeometry(0.45, 0.75, h * 0.65, 8));
+    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+    trunk.position.y = h * 0.325;
+    group.add(trunk);
+
+    const tier1Geo = track(new THREE.ConeGeometry(3.2, h * 0.42, 8));
+    const tier1 = new THREE.Mesh(tier1Geo, leafMat);
+    tier1.position.y = h * 0.62;
+
+    const tier2Geo = track(new THREE.ConeGeometry(2.5, h * 0.36, 8));
+    const tier2 = new THREE.Mesh(tier2Geo, leafLightMat);
+    tier2.position.y = h * 0.84;
+
+    const tier3Geo = track(new THREE.ConeGeometry(1.7, h * 0.28, 8));
+    const tier3 = new THREE.Mesh(tier3Geo, leafLightMat);
+    tier3.position.y = h * 1.02;
+
+    group.add(tier1, tier2, tier3);
+  } else if (prop.kind === 'ROCK') {
+    const w = prop.w ?? 3.2;
+    const h = prop.h ?? 2.4;
+    const rockMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.94, metalness: 0.08 }),
+    );
+    const rockGeo = track(new THREE.DodecahedronGeometry(w * 0.55, 0));
+    const rock = new THREE.Mesh(rockGeo, rockMat);
+    rock.scale.set(1.2, h / (w * 0.9), 1.0);
+    rock.position.y = h * 0.45;
+    group.add(rock);
+  } else if (prop.kind === 'CONTAINER') {
+    const w = prop.w ?? 4.2;
+    const h = prop.h ?? 3.6;
+    const d = prop.d ?? 8.5;
+    const baseColor = prop.color ?? 0xb91c1c;
+    const boxMat = track(
+      new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.52, metalness: 0.58 }),
+    );
+    const ribMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.78 }),
+    );
+    const boxGeo = track(new THREE.BoxGeometry(w, h, d));
+    const box = new THREE.Mesh(boxGeo, boxMat);
+    box.position.y = h * 0.5 + 1.8;
+
+    const ribGeo = track(new THREE.BoxGeometry(w + 0.14, 0.18, d + 0.14));
+    const midRib = new THREE.Mesh(ribGeo, ribMat);
+    midRib.position.y = h * 0.5 + 1.8;
+
+    group.add(box, midRib);
+  } else if (prop.kind === 'CRANE') {
+    const h = prop.h ?? 18;
+    const craneMat = track(
+      new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.48, metalness: 0.68 }),
+    );
+    const steelMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.82 }),
+    );
+    const towerGeo = track(new THREE.BoxGeometry(1.6, h, 1.6));
+    const tower = new THREE.Mesh(towerGeo, craneMat);
+    tower.position.y = h * 0.5;
+
+    const boomGeo = track(new THREE.BoxGeometry(14, 1.1, 1.4));
+    const boom = new THREE.Mesh(boomGeo, craneMat);
+    boom.position.set(4.5, h - 0.6, 0);
+    boom.rotation.z = 0.14;
+
+    const cabGeo = track(new THREE.BoxGeometry(2.6, 2.2, 2.4));
+    const cab = new THREE.Mesh(cabGeo, steelMat);
+    cab.position.set(-0.4, h - 2.2, 0);
+
+    group.add(tower, boom, cab);
+  } else if (prop.kind === 'SKYSCRAPER') {
+    const w = prop.w ?? 9.5;
+    const h = prop.h ?? 28;
+    const d = prop.d ?? 10;
+    const towerMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.55 }),
+    );
+    const windowMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0xbae6fd,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.75,
+        roughness: 0.2,
+        metalness: 0.85,
+      }),
+    );
+
+    const towerGeo = track(new THREE.BoxGeometry(w, h, d));
+    const tower = new THREE.Mesh(towerGeo, towerMat);
+    tower.position.y = h * 0.5;
+    group.add(tower);
+
+    const bandGeo = track(new THREE.BoxGeometry(w + 0.12, 0.85, d + 0.12));
+    const floors = Math.floor(h / 4.2);
+    for (let i = 1; i < floors; i++) {
+      const band = new THREE.Mesh(bandGeo, windowMat);
+      band.position.y = i * 4.0;
+      group.add(band);
+    }
+  } else if (prop.kind === 'STREETLAMP') {
+    const poleMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.8 }),
+    );
+    const bulbMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xfbbf24,
+        emissiveIntensity: 2.2,
+      }),
+    );
+    const poleGeo = track(new THREE.CylinderGeometry(0.1, 0.14, 7.2, 8));
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.position.y = 3.6;
+
+    const armGeo = track(new THREE.BoxGeometry(1.4, 0.12, 0.16));
+    const arm = new THREE.Mesh(armGeo, poleMat);
+    arm.position.set(0.6, 7.1, 0);
+
+    const lampGeo = track(new THREE.BoxGeometry(0.65, 0.16, 0.32));
+    const lamp = new THREE.Mesh(lampGeo, bulbMat);
+    lamp.position.set(1.1, 6.95, 0);
+
+    group.add(pole, arm, lamp);
+  } else if (prop.kind === 'SPACESHIP_RIB') {
+    const h = prop.h ?? 12;
+    const hullMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.85 }),
+    );
+    const neonMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0x22d3ee,
+        emissive: 0x06b6d4,
+        emissiveIntensity: 2.2,
+      }),
+    );
+    const colGeo = track(new THREE.BoxGeometry(1.8, h, 2.2));
+    const col = new THREE.Mesh(colGeo, hullMat);
+    col.position.y = h * 0.5;
+    col.rotation.z = prop.x < 0 ? -0.18 : 0.18;
+
+    const stripGeo = track(new THREE.BoxGeometry(0.24, h * 0.8, 0.35));
+    const strip = new THREE.Mesh(stripGeo, neonMat);
+    strip.position.set(prop.x < 0 ? 0.9 : -0.9, h * 0.5, 0);
+    strip.rotation.z = prop.x < 0 ? -0.18 : 0.18;
+
+    group.add(col, strip);
+  } else if (prop.kind === 'SHUTTLE_POD') {
+    const hullMat = track(
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.78 }),
+    );
+    const wingMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.38, metalness: 0.82 }),
+    );
+    const engineMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x22d3ee,
+        emissiveIntensity: 2.8,
+      }),
+    );
+
+    const bodyGeo = track(new THREE.BoxGeometry(4.2, 2.6, 8.8));
+    const body = new THREE.Mesh(bodyGeo, hullMat);
+    body.position.y = 4.2;
+
+    const wingGeo = track(new THREE.BoxGeometry(10.5, 0.35, 3.6));
+    const wings = new THREE.Mesh(wingGeo, wingMat);
+    wings.position.set(0, 3.6, 0.5);
+
+    const thrusterGeo = track(new THREE.CylinderGeometry(0.75, 0.9, 0.8, 12));
+    thrusterGeo.rotateX(Math.PI / 2);
+    const tL = new THREE.Mesh(thrusterGeo, engineMat);
+    tL.position.set(-1.1, 4.1, 4.6);
+    const tR = new THREE.Mesh(thrusterGeo, engineMat);
+    tR.position.set(1.1, 4.1, 4.6);
+
+    group.add(body, wings, tL, tR);
+  } else {
+    // MONUMENT (Main Centre Grand Towers & Obelisks)
+    const h = prop.h ?? 16;
+    const stoneMat = track(
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.35 }),
+    );
+    const goldMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.9,
+        roughness: 0.25,
+        metalness: 0.85,
+      }),
+    );
+    const baseGeo = track(new THREE.BoxGeometry(5.5, 2.5, 5.5));
+    const base = new THREE.Mesh(baseGeo, stoneMat);
+    base.position.y = 1.25;
+
+    const spireGeo = track(new THREE.CylinderGeometry(1.1, 2.2, h, 8));
+    const spire = new THREE.Mesh(spireGeo, stoneMat);
+    spire.position.y = 2.5 + h * 0.5;
+
+    const crownGeo = track(new THREE.OctahedronGeometry(1.4, 0));
+    const crown = new THREE.Mesh(crownGeo, goldMat);
+    crown.position.y = 3.6 + h;
+
+    group.add(base, spire, crown);
+  }
+
+  return { group, disposables };
 }

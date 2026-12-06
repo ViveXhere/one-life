@@ -155,38 +155,38 @@ export interface ActDefinition {
 export const CAMPAIGN_ACTS: ActDefinition[] = [
   {
     id: 1,
-    title: 'ACT I // QUARANTINE BREACH',
+    title: 'ACT I // OPERATION BREACH',
     range: [1, 10],
     summary:
-      'Wake in Cryo Wing Sub-Level 3, link up with Dr. Elena Vance, recover Project HELIOS patient logs, and break past Iron Sentinel-X.',
+      'Break out of the Jungle Outpost, hijack an OMEGA Cargo Freighter, fight across Metro City skybridges, board Orbital Spaceship HELIOS-1, and storm the Main Centre.',
   },
   {
     id: 2,
-    title: 'ACT II // REACTOR SIEGE',
+    title: 'ACT II // GLOBAL CONVERGENCE',
     range: [11, 20],
     summary:
-      'Cross the turbine walkways and solar reactor bays as OMEGA-AI deploys sniper towers and Pyro-Core Juggernauts.',
+      'Push deeper across tropical canopy bridges, ocean container convoys, downtown overpasses, starship hangars, and fortified central plazas.',
   },
   {
     id: 3,
-    title: 'ACT III // COOLANT ABYSS',
+    title: 'ACT III // IRON CORRIDOR',
     range: [21, 30],
     summary:
-      'Infiltrate the high-security coolant trenches, recover the 3 cipher keys, and bring down the Abyssal Executioner.',
+      'Cut OMEGA supply lines through jungle ravines, dual cargo barges, neon city avenues, dreadnought decks, and the Inner Main Centre.',
   },
   {
     id: 4,
-    title: 'ACT IV // MAINFRAME WAR',
+    title: 'ACT IV // ORBITAL ASSAULT',
     range: [31, 40],
     summary:
-      'Storm OMEGA-AI’s neural sanctum, inject the kill-switch worm into core nodes, and shatter OMEGA Avatar MK-I.',
+      'Shatter heavy Juggernauts and Drone swarms across every front before breaching OMEGA Avatar inside the Mainframe Core.',
   },
   {
     id: 5,
-    title: 'ACT V // DAYLIGHT CITADEL',
+    title: 'ACT V // FINAL ASCENSION',
     range: [41, 50],
     summary:
-      'Ascend the sunlit surface towers against elite black-ops squads and eliminate THE WARDEN // OMEGA PRIME to escape.',
+      'Conquer the final 10 gauntlets across Jungle, Fleet, City, Starship, and eliminate THE WARDEN // OMEGA PRIME at the Main Centre Citadel.',
   },
 ];
 
@@ -207,209 +207,133 @@ export const CHAPTER_IDS: ChapterId[] = Array.from({ length: TOTAL_CHAPTERS }, (
 
 const BOSS_NAMES: Record<number, { name: string; title: string; line: string }> = {
   5: {
-    name: 'THE GATEKEEPER // RIOT CAPTAIN',
-    title: 'CRYO GATEHOUSE',
-    line: 'DR. VANCE: "ARMORED GATEKEEPER BLOCKING THE CARGO LIFT! USE THE PILLARS AND BREAK HIS VISOR!"',
+    name: 'THE GATEKEEPER // CENTRE WARDEN',
+    title: 'MAIN CENTRE GATE',
+    line: 'DR. VANCE: "THE GATEKEEPER CONTROLS THE MAIN CENTRE BRIDGES! USE THE PLAZA COVER AND DROP HIM!"',
   },
   10: {
-    name: 'IRON SENTINEL-X // ACT I GUARDIAN',
-    title: 'QUARANTINE BULKHEAD',
-    line: 'OMEGA-AI: "IRON SENTINEL-X DEPLOYED. SECTOR-09 QUARANTINE ENDS WITH YOUR PULSE."',
+    name: 'IRON SENTINEL-X // CITADEL GUARDIAN',
+    title: 'CENTRE COMMAND RING',
+    line: 'OMEGA-AI: "IRON SENTINEL-X DEPLOYED AT MAIN CENTRE. YOU WILL NOT PASS SECTOR 10."',
   },
   15: {
     name: 'PYRO-CORE JUGGERNAUT // HEAVY UNIT',
-    title: 'THERMAL CONDUIT',
-    line: 'DR. VANCE: "WATCH OUT — PYRO-CORE JUGGERNAUT ON THE CATWALK! KEEP MOVING BETWEEN SHOTS!"',
+    title: 'CENTRAL REACTOR PLAZA',
+    line: 'DR. VANCE: "PYRO-CORE JUGGERNAUT IN THE MAIN CENTRE COURTYARD! KEEP MOVING ACROSS THE BRIDGES!"',
   },
   20: {
-    name: 'REACTOR OVERLORD // ACT II GUARDIAN',
-    title: 'REACTOR CROWN',
-    line: 'OMEGA-AI: "REACTOR OVERLORD ENGAGED. NO OPERATIVE HAS SURVIVED LEVEL 20."',
+    name: 'REACTOR OVERLORD // ACT II BOSS',
+    title: 'GRAND CITADEL SPAN',
+    line: 'OMEGA-AI: "REACTOR OVERLORD ONLINE. NO OPERATIVE HAS SURVIVED LEVEL 20."',
   },
   25: {
     name: 'CRYO-STALKER PRIME // HUNTER',
-    title: 'COOLANT LOCK-25',
-    line: 'DR. VANCE: "CRYO-STALKER PRIME IS TRACKING YOUR HEAT! DROP HIM TO OPEN THE VAULT!"',
+    title: 'MAIN CENTRE BRIDGE',
+    line: 'DR. VANCE: "CRYO-STALKER PRIME IS STALKING THE CENTRAL BRIDGES — TAKE HIM OUT!"',
   },
   30: {
-    name: 'ABYSSAL EXECUTIONER // ACT III GUARDIAN',
-    title: 'DEEP VAULT GATE',
-    line: 'OMEGA-AI: "ABYSSAL EXECUTIONER ACTIVE. THE HELIOS BLACKBOX WILL DIE WITH YOU."',
+    name: 'ABYSSAL EXECUTIONER // ACT III BOSS',
+    title: 'COMMAND MONUMENT',
+    line: 'OMEGA-AI: "ABYSSAL EXECUTIONER ENGAGED. YOUR SINGLE BREATH ENDS HERE."',
   },
   35: {
     name: 'CIPHER COMMANDER // NEXUS WARD',
-    title: 'NEURAL BRIDGE',
-    line: 'DR. VANCE: "CIPHER COMMANDER HOLDS THE FIREWALL KEY! TAKE HIM DOWN NOW!"',
+    title: 'CITADEL NEXUS',
+    line: 'DR. VANCE: "CIPHER COMMANDER LOCKED DOWN THE MAIN CENTRE LIFT! BREAK HIS SHIELDS!"',
   },
   40: {
-    name: 'OMEGA AVATAR MK-I // ACT IV GUARDIAN',
-    title: 'MAINFRAME HEART',
-    line: 'OMEGA-AI: "I AM IN THE MACHINE. FACE OMEGA AVATAR MK-I AND KNEEL!"',
+    name: 'OMEGA AVATAR MK-I // ACT IV BOSS',
+    title: 'MAINFRAME CROWN',
+    line: 'OMEGA-AI: "FACE MY AVATAR AT THE HEART OF THE MAIN CENTRE AND KNEEL!"',
   },
   45: {
     name: 'SKYLINE TITAN // CITADEL GUARD',
-    title: 'SURFACE HELIPAD',
-    line: 'DR. VANCE: "WE CAN SEE THE SKY! ONLY SKYLINE TITAN STANDS BEFORE THE FINAL TOWER!"',
+    title: 'UPPER SKYBRIDGE',
+    line: 'DR. VANCE: "SKYLINE TITAN BLOCKS THE HELIPAD BRIDGE! ONLY 5 LEVELS TO FREEDOM!"',
   },
   50: {
     name: 'THE WARDEN // OMEGA PRIME',
-    title: 'LAST BREATH',
-    line: 'DR. VANCE: "LEVEL 50 — THE WARDEN IS ALL THAT REMAINS. END OMEGA PRIME AND STEP INTO FREEDOM!"',
+    title: 'MAIN CENTRE CITADEL',
+    line: 'DR. VANCE: "LEVEL 50 — THE WARDEN AT THE MAIN CENTRE SUMMIT. END OMEGA PRIME NOW!"',
   },
 };
 
-const ACT_SECTOR_TEMPLATES: Record<
-  1 | 2 | 3 | 4 | 5,
-  { sectorPrefix: string; zoneTitles: string[]; storyBeats: string[] }
-> = {
-  1: {
-    sectorPrefix: 'CRYO WING',
-    zoneTitles: [
-      'THE AWAKENING',
-      'SILENT ARCHIVE',
-      'COLD STORAGE',
-      'MEDICAL BAY 04',
-      'GATEKEEPER BRIDGE',
-      'STASIS HALL',
-      'DECON CHAMBER',
-      'CARGO SPINE',
-      'AIRLOCK DECK',
-      'IRON BULKHEAD',
-    ],
-    storyBeats: [
-      'Oxygen critical at 14%. Grab the Cryo Keycard and reach the service elevator.',
-      'Pull the HELIOS patient manifest from the Bio-Lab terminal before lockdown seals.',
-      'Patrol squads sweeping Cold Storage. Flank the pillars and clear the corridor.',
-      'Dr. Vance traced Director Vane’s purge order inside Medical Bay 04.',
-      'Boss Encounter: Defeat THE GATEKEEPER to unseal the Cryo Cargo Lift.',
-      'Stasis pods shattered from the inside — survivors fought here hours ago.',
-      'Override the decontamination vents to flush toxic coolant gas.',
-      'Escort the encrypted blackbox signal down the Cargo Spine.',
-      'OMEGA locked the blast shutters ahead; capture the Level-2 Override Keycard.',
-      'Act I Finale: Eliminate IRON SENTINEL-X to breach the Reactor Sector.',
+const WORLD_CYCLE_META: {
+  worldLabel: string;
+  titles: string[];
+  beats: string[];
+}[] = [
+  {
+    worldLabel: 'JUNGLE OUTPOST',
+    titles: ['CANOPY BREACH', 'MOSSY RAVINE', 'JUNGLE BRIDGE', 'ANCIENT RUINS', 'TROPIC BASE'],
+    beats: [
+      'Cross the wooden suspension bridges over the jungle ravine and capture the outpost keycard.',
+      'Push through dense jungle trees and clear OMEGA scouts guarding the mossy bunker path.',
+      'Shoot the red lockdown relays across the twin jungle canopy walkways.',
+      'Hold the ruined temple courtyard while drones sweep above the jungle floor.',
+      'Navigate the overgrown jungle trenches and secure the extraction lift.',
     ],
   },
-  2: {
-    sectorPrefix: 'REACTOR SECTOR',
-    zoneTitles: [
-      'TURBINE ENTRY',
-      'SOLAR CONDUIT',
-      'SNIPER GALLERY',
-      'COOLING TOWER',
-      'JUGGERNAUT SPAN',
-      'PLASMA DUCT',
-      'TRANSFORMER HALL',
-      'OBSERVATION DECK',
-      'CORE APPROACH',
-      'REACTOR OVERLORD',
-    ],
-    storyBeats: [
-      'Daylight skylights reveal the massive Reactor Sector. Watch high ground snipers.',
-      'Hack the Solar Conduit node to divert power toward the upper lifts.',
-      'Dual sniper sentinels guard the catwalk. Use steel pillars for cover.',
-      'Recover the Cooling Tower bypass keycard before turbines spin up.',
-      'Boss Encounter: Neutralize PYRO-CORE JUGGERNAUT on the central span.',
-      'Heavy Enforcers patrolling the Plasma Duct. Keep moving to dodge bolts.',
-      'Upload Vance’s routing patch at the Transformer Hall console.',
-      'Director Vane’s encrypted logs confirm Project HELIOS weaponized human neural links.',
-      'Clear the final core bridge and claim the Override Keycard.',
-      'Act II Finale: Destroy REACTOR OVERLORD and ascend toward the Coolant Vaults.',
+  {
+    worldLabel: 'CARGO SHIP',
+    titles: ['FREIGHTER STERN', 'CONTAINER MAZE', 'OCEAN GANGWAY', 'CARGO CRANE DECK', 'BOW BRIDGE'],
+    beats: [
+      'Board the OMEGA cargo freighter, weave between shipping containers, and cross the deck bridges.',
+      'Eliminate shock rushers ambushing along the steel ocean gangways.',
+      'Override the ship bridge terminal amidst towering steel freight containers.',
+      'Destroy lockdown relays linking the port and starboard cargo ship walkways.',
+      'Fight across the storm-lit cargo vessel bow to unlock the extraction chopper pad.',
     ],
   },
-  3: {
-    sectorPrefix: 'COOLANT VAULT',
-    zoneTitles: [
-      'TRENCH ENTRY',
-      'PUMP STATION',
-      'CIPHER BAY',
-      'FLOODGATE 04',
-      'CRYO-STALKER LAIR',
-      'PRESSURE LOCK',
-      'SUB-ARCHIVE',
-      'HYDRAULIC RING',
-      'VAULT ANTECHAMBER',
-      'ABYSSAL GATE',
-    ],
-    storyBeats: [
-      'Enter the Coolant Vaults. Collect ammo crates and push past guard patrols.',
-      'Hack the Pump Station console to drain the lower access shaft.',
-      'First of three HELIOS Cipher Keys located in the east alcove.',
-      'Sniper teams watching Floodgate 04 — stay low behind reinforced bulkheads.',
-      'Boss Encounter: Defeat CRYO-STALKER PRIME before he locks the vault.',
-      'Second Cipher Key detected. Enforcer shock troops closing from both flanks.',
-      'Decrypt the blackbox voice log inside Sub-Archive terminal.',
-      'Dr. Vance confirms extraction chopper standing by at Surface Citadel.',
-      'Breach the Hydraulic Vault Antechamber and secure the master keycard.',
-      'Act III Finale: Eliminate ABYSSAL EXECUTIONER to reach the OMEGA Mainframe.',
+  {
+    worldLabel: 'METRO CITY',
+    titles: ['DOWNTOWN AVENUE', 'SKYBRIDGE PLAZA', 'HIGHWAY OVERPASS', 'CONCRETE JUNCTION', 'CITY TOWER'],
+    beats: [
+      'Advance down the sunlit city boulevard between skyscrapers and cross the central overpass.',
+      'Clear sniper turrets perched along the metro plaza paths and street barricades.',
+      'Cross twin city skybridges to grab the Municipal Sector Keycard.',
+      'Shatter OMEGA relay towers blocking the downtown city avenues.',
+      'Sweep all enemy squads across the city crossroads to open the metro lift.',
     ],
   },
-  4: {
-    sectorPrefix: 'OMEGA MAINFRAME',
-    zoneTitles: [
-      'FIREWALL GATE',
-      'MEMORY STACKS',
-      'LOGIC MATRIX',
-      'SURVEILLANCE HUB',
-      'CIPHER BRIDGE',
-      'NEURAL CORE',
-      'KILL-SWITCH NODE',
-      'SENTINEL FOUNDRY',
-      'INNER SANCTUM',
-      'OMEGA AVATAR',
-    ],
-    storyBeats: [
-      'Inside OMEGA-AI’s outer firewall. Heavy automated defenses everywhere.',
-      'Inject Phase-1 of the HELIOS virus at the Memory Stacks terminal.',
-      'Snipers and Enforcers coordinate crossfire across the Logic Matrix.',
-      'Grab the Neural Bypass Keycard while OMEGA reroutes power.',
-      'Boss Encounter: Defeat CIPHER COMMANDER guarding the Neural Bridge.',
-      'OMEGA offers full immunity if you destroy the Blackbox. Reject and push forward.',
-      'Hold the Kill-Switch Node console to cripple OMEGA’s regional drones.',
-      'Cut through the Sentinel Foundry before fresh shock units activate.',
-      'Last sub-level security keycard ahead — surface elevator shaft in sight.',
-      'Act IV Finale: Shatter OMEGA AVATAR MK-I to break into the Surface Citadel.',
+  {
+    worldLabel: 'ORBITAL SPACESHIP',
+    titles: ['HANGAR BAY 01', 'STARSHIP BRIDGE', 'WARP CORRIDOR', 'SHUTTLE CATWALK', 'COMMAND DECK'],
+    beats: [
+      'Infiltrate Orbital Dreadnought HELIOS-1 across glowing starship energy bridges.',
+      'Outmaneuver hovering security drones patrolling the titanium hangar paths.',
+      'Hack the starship navigation bridge terminal before airlocks seal.',
+      'Blast the warp-core relays suspending the starship extraction shuttle.',
+      'Purge elite guards along the flagship catwalks and breach the command deck.',
     ],
   },
-  5: {
-    sectorPrefix: 'SURFACE CITADEL',
-    zoneTitles: [
-      'ASCENT SHAFT',
-      'SUNLIT ATRIUM',
-      'HELIOS PLAZA',
-      'WATCHTOWER WALK',
-      'SKYLINE TITAN',
-      'HELIPAD DECK',
-      'COMMAND TOWER',
-      'AIRLOCK PROMENADE',
-      'FINAL GAUNTLET',
-      'LAST BREATH',
-    ],
-    storyBeats: [
-      'Break out into the upper Ascent Shaft — fresh air and sunlight overhead.',
-      'Clear the Sunlit Atrium as remaining garrison squads rally to stop you.',
-      'Hack the Helios Plaza comms beacon to transmit the blackbox to global press.',
-      'Sniper Overwatch covering Watchtower Walk. Pick targets carefully.',
-      'Boss Encounter: Topple SKYLINE TITAN on the exposed upper walkway.',
-      'Helipad Deck reached — evacuation chopper is inbound on your mark.',
-      'Override the Citadel Command Tower blast doors before reinforcements land.',
-      'Snatch the Presidential Airlock Keycard inside the east security wing.',
-      'One final corridor between you and Sector-09’s supreme commander.',
-      'Campaign Finale: Eliminate THE WARDEN // OMEGA PRIME and escape into freedom!',
+  {
+    worldLabel: 'MAIN CENTRE',
+    titles: ['CENTRAL PLAZA', 'RADIAL BRIDGES', 'CITADEL HUB', 'COMMAND FORUM', 'APEX CITADEL'],
+    beats: [
+      'Cross the grand radial bridges converging on the Main Centre monument.',
+      'Engage OMEGA’s elite garrison across the multi-path Main Centre courtyard.',
+      'Defeat the Sector Commander guarding the Main Centre extraction spire.',
+      'Control all four bridges around the Main Centre hub to unseal the citadel gate.',
+      'Reach the Main Centre summit and bring down OMEGA’s supreme commander.',
     ],
   },
-};
+];
 
 function buildChapterMetadata(): Record<ChapterId, ChapterMeta> {
   const out: Record<ChapterId, ChapterMeta> = {};
   for (let id = 1; id <= TOTAL_CHAPTERS; id++) {
     const act = (Math.floor((id - 1) / 10) + 1) as 1 | 2 | 3 | 4 | 5;
-    const idxInAct = (id - 1) % 10;
-    const tpl = ACT_SECTOR_TEMPLATES[act];
+    const worldIdx = (id - 1) % 5;
+    const cycleNum = Math.floor((id - 1) / 5);
+    const world = WORLD_CYCLE_META[worldIdx];
     const boss = BOSS_NAMES[id];
-    const title = boss ? boss.title : tpl.zoneTitles[idxInAct];
-    const sectorName = `${tpl.sectorPrefix} // SEC-${String(id).padStart(2, '0')}`;
+    const title = boss ? boss.title : world.titles[cycleNum % world.titles.length];
+    const sectorName = `${world.worldLabel} // SEC-${String(id).padStart(2, '0')}`;
     const progressLabel = `Ch. ${id}/50 - ${title}`.slice(0, 80);
-    const beat = tpl.storyBeats[idxInAct];
+    const beat = boss
+      ? `Boss Encounter: Defeat ${boss.name} across the ${world.worldLabel} bridges.`
+      : world.beats[cycleNum % world.beats.length];
     const speaker = boss
       ? id % 10 === 0
         ? 'OMEGA-AI // BOSS ALERT'
@@ -419,7 +343,7 @@ function buildChapterMetadata(): Record<ChapterId, ChapterMeta> {
         : 'DR. ELENA VANCE // COMMS';
     const dialogue = boss
       ? boss.line
-      : `${speaker.split(' ')[0]}: "SECTOR ${String(id).padStart(2, '0')} — ${beat.toUpperCase()}"`;
+      : `${speaker.split(' ')[0]}: "${world.worldLabel} — ${beat.toUpperCase()}"`;
 
     out[id] = {
       id,

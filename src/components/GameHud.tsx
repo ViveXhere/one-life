@@ -424,6 +424,9 @@ export const GameHud: React.FC<GameHudProps> = ({
         <div className="flex items-center gap-1.5 border border-red-500/40 bg-[#06070b]/84 px-2.5 py-0.5 shadow-sm">
           <Target className="h-3 w-3 shrink-0 text-red-500" />
           <p className="font-mono-tech text-[9px] font-bold tracking-[0.14em] text-zinc-100 uppercase sm:text-[10px]">
+            <span className="mr-1.5 text-amber-300">
+              {CHAPTER_METADATA[hud.chapter as ChapterId].sectorName.split(' // ')[0]}:
+            </span>
             {hud.objectiveText}
           </p>
         </div>
@@ -470,7 +473,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             setBannerVisible(false);
           }}
           style={{ bottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
-          className="pointer-events-auto fixed left-1/2 z-30 w-[50vw] max-w-sm -translate-x-1/2 border-l-2 border-red-500 border-t border-r border-b border-t-white/10 border-r-white/10 border-b-white/10 bg-[#06070b]/86 px-2.5 py-1.5 text-center shadow-lg sm:bottom-4 sm:w-auto sm:max-w-md"
+          className="pointer-events-auto fixed left-1/2 z-30 w-[40vw] max-w-xs -translate-x-1/2 border-l-2 border-red-500 border-t border-r border-b border-t-white/10 border-r-white/10 border-b-white/10 bg-[#06070b]/86 px-2.5 py-1.5 text-center shadow-lg sm:bottom-4 sm:w-auto sm:max-w-md"
         >
           <div className="flex items-center justify-between gap-2 font-mono-tech text-[9px] font-bold tracking-[0.14em] uppercase">
             <span
@@ -562,7 +565,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {/* BOTTOM-RIGHT TACTICAL WEAPON TELEMETRY, GUN LEVEL SWITCHER & ERGONOMIC THUMB TRIGGERS */}
       <div
-        className="pointer-events-auto fixed right-5 bottom-5 z-30 flex flex-col items-end gap-2 sm:right-10 sm:bottom-9 sm:gap-2.5"
+        className="pointer-events-auto fixed right-4 bottom-4 z-30 flex flex-col items-end gap-2 sm:right-8 sm:bottom-8 sm:gap-2.5"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom)',
           paddingRight: 'env(safe-area-inset-right)',
@@ -644,25 +647,8 @@ export const GameHud: React.FC<GameHudProps> = ({
           )}
         </button>
 
-        {/* Ergonomic Thumb-Arc Touch Triggers: RLD left of inset FIRE (Hold & Drag to Aim) */}
-        <div className="flex items-end gap-3 pr-2 pb-1 sm:gap-4 sm:pr-3 sm:pb-2">
-          <button
-            type="button"
-            onTouchStart={(e) => {
-              e.stopPropagation();
-              onReload();
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              onReload();
-            }}
-            disabled={hud.isReloading}
-            className="mb-1 flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/90 font-mono-tech text-[8px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:h-13 sm:w-13"
-          >
-            <RotateCw className={`h-3.5 w-3.5 ${hud.isReloading ? 'animate-spin text-amber-400' : ''}`} />
-            <span className="mt-0.5">RLD</span>
-          </button>
-
+        {/* Ergonomic Thumb-Arc Touch Triggers: FIRE shifted inward left of RLD (Hold & Drag to Aim) */}
+        <div className="flex items-end gap-4 pr-2 pb-1 sm:gap-5 sm:pr-4 sm:pb-2">
           <button
             type="button"
             onTouchStart={handleFireTouchStart}
@@ -691,6 +677,23 @@ export const GameHud: React.FC<GameHudProps> = ({
             <Crosshair className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="mt-0.5">FIRE</span>
             <span className="text-[7px] font-normal tracking-wider text-red-100/80">HOLD·AIM</span>
+          </button>
+
+          <button
+            type="button"
+            onTouchStart={(e) => {
+              e.stopPropagation();
+              onReload();
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onReload();
+            }}
+            disabled={hud.isReloading}
+            className="mb-1 flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/90 font-mono-tech text-[8px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:h-13 sm:w-13"
+          >
+            <RotateCw className={`h-3.5 w-3.5 ${hud.isReloading ? 'animate-spin text-amber-400' : ''}`} />
+            <span className="mt-0.5">RLD</span>
           </button>
         </div>
       </div>

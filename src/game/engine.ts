@@ -19,6 +19,7 @@ import {
   buildSupplyPickup,
   buildWardenBoss,
   buildWeaponViewModel,
+  buildWorldSceneryProp,
 } from './models';
 import { BunkerTextureSet, createBunkerTextures } from './textures';
 import {
@@ -104,7 +105,7 @@ const _screenCenter = new THREE.Vector2(0, 0);
 
 const PLAYER_RADIUS = 0.45;
 const PLAYER_EYE_HEIGHT = 1.65;
-const PLAYER_MOVE_SPEED = 5.8;
+const PLAYER_MOVE_SPEED = 7.4;
 const RELOAD_DURATION = 1.15;
 const DEATH_ANIM_DURATION = 0.48;
 
@@ -282,9 +283,9 @@ export class SectorFpsEngine {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x8ecae6);
-    // Light crisp daylight atmospheric haze preserving full arena visibility
-    this.scene.fog = new THREE.FogExp2(0xbde0f5, 0.011);
+    this.scene.background = new THREE.Color(0x7dd3fc);
+    // Crisp outdoor & orbital atmospheric depth preserving full bridge & skyline visibility
+    this.scene.fog = new THREE.FogExp2(0xc8f0dc, 0.0045);
 
     // Baked daylight PMREM environment map for metallic & glossy PBR reflections
     this.envMap = buildBunkerEnvironmentMap(this.renderer);
@@ -293,7 +294,7 @@ export class SectorFpsEngine {
     const aspect =
       (container.clientWidth || window.innerWidth) /
       (container.clientHeight || window.innerHeight);
-    this.camera = new THREE.PerspectiveCamera(72, aspect, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(72, aspect, 0.1, 260);
     this.scene.add(this.camera);
 
     // Bright daylight sky hemisphere + crisp sunlight key + cool sky bounce fill
@@ -382,12 +383,21 @@ export class SectorFpsEngine {
       metalness: 0.85,
       envMapIntensity: 1.2,
     });
-    const ceilMat = new THREE.MeshStandardMaterial({
-      color: 0x0b0c10,
-      roughness: 0.88,
-      metalness: 0.25,
+    const bridgeMat = new THREE.MeshStandardMaterial({
+      map: this.textures.floorGrate,
+      bumpMap: this.textures.floorBump,
+      bumpScale: 0.04,
+      roughness: 0.65,
+      metalness: 0.45,
+      envMapIntensity: 1.1,
     });
-    this.sharedLevelMaterials = [wallMat, pillarMat, reactorMat, floorMat, ceilMat];
+    const pathMat = new THREE.MeshStandardMaterial({
+      map: this.textures.concreteWall,
+      roughness: 0.85,
+      metalness: 0.15,
+      envMapIntensity: 0.85,
+    });
+    this.sharedLevelMaterials = [wallMat, pillarMat, reactorMat, floorMat, bridgeMat, pathMat];
   }
 
   private initPools(): void {
@@ -653,11 +663,13 @@ export class SectorFpsEngine {
       this.scene.fog.density = Math.min(this.currentLevel.fogDensity ?? 0.01, 0.013);
     }
 
-    const [wallMat, pillarMat, reactorMat, floorMat] = this
+    const [wallMat, pillarMat, reactorMat, floorMat, bridgeMat, pathMat] = this
       .sharedLevelMaterials as THREE.MeshStandardMaterial[];
     wallMat.color.setHex(biome.wallColor);
     pillarMat.color.setHex(biome.pillarColor);
     floorMat.color.setHex(biome.floorColor);
+    bridgeMat.color.setHex(biome.bridgeColor);
+    pathMat.color.setHex(biome.pathColor);
     reactorMat.emissive.setHex(biome.accentColor);
 
     this.playerX = this.currentLevel.playerSpawn[0];
@@ -705,25 +717,91 @@ export class SectorFpsEngine {
 
   private buildLevelGeometry(): void {
     const lvl = this.currentLevel;
-    const [wallMat, pillarMat, reactorMat, floorMat] = this.sharedLevelMaterials;
+    const [wallMat, pillarMat, reactorMat, floorMat, bridgeMat, pathMat] =
+      this.sharedLevelMaterials;
 
-    const floorGeo = new THREE.PlaneGeometry(lvl.floorWidth, lvl.floorDepth);
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0, -4);
-    floor.receiveShadow = true;
-    this.levelGroup.add(floor);
-    this.levelDisposables.push(floorGeo);
+    // Vast surrounding world base (ocean / jungle ravine / metro void / orbital abyss)
+    const underGeo = new THREE.PlaneGeometry(280, 300);
+    const underMat = new THREE.MeshStandardMaterial({
+      color: lvl.biome.underfloorColor,
+      roughness: lvl.worldTheme === 'CARGO_SHIP' ? 0.22 : 0.88,
+      metalness: lvl.worldTheme === 'CARGO_SHIP' ? 0.55 : 0.1,
+    });
+    const underfloor = new THREE.Mesh(underGeo, underMat);
+    underfloor.rotation.x = -Math.PI / 2;
+    underfloor.position.set(0, -2.6, -4);
+    this.levelGroup.add(underfloor);
+    this.levelDisposables.push(underGeo, underMat);
 
-    // Instanced ceiling beams & coolant pipes
-    const ceilingArch = buildBunkerCeilingArchitecture(
-      lvl.floorWidth,
-      lvl.floorDepth,
-      lvl.ceilingHeight,
-      -4,
-    );
-    this.levelGroup.add(ceilingArch.group);
-    this.levelDisposables.push(...ceilingArch.disposables);
+    // Multi-zone walkable platforms (courtyards, bridges, paths)
+    const railMat = new THREE.MeshStandardMaterial({
+      color: lvl.biome.accentColor,
+      emissive: lvl.biome.accentColor,
+      emissiveIntensity: lvl.worldTheme === 'SPACESHIP' ? 1.4 : 0.35,
+      roughness: 0.4,
+      metalness: 0.7,
+    });
+    this.levelDisposables.push(railMat);
+
+    for (const p of lvl.platforms) {
+      const sx = p.maxX - p.minX;
+      const sz = p.maxZ - p.minZ;
+      const cx = (p.minX + p.maxX) * 0.5;
+      const cz = (p.minZ + p.maxZ) * 0.5;
+      const thickness = p.surface === 'BRIDGE' ? 0.55 : 2.6;
+      const geo = new THREE.BoxGeometry(sx, thickness, sz);
+      const mat =
+        p.surface === 'BRIDGE'
+          ? bridgeMat
+          : p.surface === 'PATH' || p.surface === 'ROAD'
+            ? pathMat
+            : floorMat;
+      const deck = new THREE.Mesh(geo, mat);
+      deck.position.set(cx, -thickness * 0.5, cz);
+      deck.receiveShadow = true;
+      this.levelGroup.add(deck);
+      this.levelDisposables.push(geo);
+
+      if (p.hasRails) {
+        const longAlongZ = sz >= sx;
+        if (longAlongZ) {
+          const railGeo = new THREE.BoxGeometry(0.16, 0.75, Math.max(1, sz - 1.2));
+          const railL = new THREE.Mesh(railGeo, railMat);
+          railL.position.set(p.minX + 0.12, 0.38, cz);
+          const railR = new THREE.Mesh(railGeo, railMat);
+          railR.position.set(p.maxX - 0.12, 0.38, cz);
+          this.levelGroup.add(railL, railR);
+          this.levelDisposables.push(railGeo);
+        } else {
+          const railGeo = new THREE.BoxGeometry(Math.max(1, sx - 1.2), 0.75, 0.16);
+          const railN = new THREE.Mesh(railGeo, railMat);
+          railN.position.set(cx, 0.38, p.minZ + 0.12);
+          const railS = new THREE.Mesh(railGeo, railMat);
+          railS.position.set(cx, 0.38, p.maxZ - 0.12);
+          this.levelGroup.add(railN, railS);
+          this.levelDisposables.push(railGeo);
+        }
+      }
+    }
+
+    // Overhead titanium hull arches only inside Orbital Spaceship hangars
+    if (lvl.worldTheme === 'SPACESHIP') {
+      const ceilingArch = buildBunkerCeilingArchitecture(
+        lvl.floorWidth,
+        lvl.floorDepth,
+        lvl.ceilingHeight,
+        -4,
+      );
+      this.levelGroup.add(ceilingArch.group);
+      this.levelDisposables.push(...ceilingArch.disposables);
+    }
+
+    // 3D Theme Scenery Landmarks (Jungle trees, Cargo containers/cranes, City skyscrapers, etc.)
+    for (const prop of lvl.scenery) {
+      const built = buildWorldSceneryProp(prop);
+      this.levelGroup.add(built.group);
+      this.levelDisposables.push(...built.disposables);
+    }
 
     for (const w of lvl.walls) {
       const sx = w.maxX - w.minX;
@@ -742,13 +820,6 @@ export class SectorFpsEngine {
       const pl = new THREE.PointLight(lc.color, lc.intensity * 0.75, lc.distance, 1.4);
       pl.position.set(lc.x, lc.y, lc.z);
       this.levelGroup.add(pl);
-
-      const fixtureGeo = new THREE.BoxGeometry(0.55, 0.08, 0.16);
-      const fixtureMat = new THREE.MeshBasicMaterial({ color: lc.color });
-      const fixture = new THREE.Mesh(fixtureGeo, fixtureMat);
-      fixture.position.set(lc.x, lvl.ceilingHeight - 0.06, lc.z);
-      this.levelGroup.add(fixture);
-      this.levelDisposables.push(fixtureGeo, fixtureMat);
     }
 
     if (lvl.keycardPos) {
@@ -1084,6 +1155,20 @@ export class SectorFpsEngine {
     return true;
   }
 
+  private isPointOnPlatform(x: number, z: number, pad: number): boolean {
+    for (const p of this.currentLevel.platforms) {
+      if (
+        x >= p.minX + pad &&
+        x <= p.maxX - pad &&
+        z >= p.minZ + pad &&
+        z <= p.maxZ - pad
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private resolveCollision(nx: number, nz: number): [number, number] {
     let rx = nx;
     let rz = nz;
@@ -1112,6 +1197,32 @@ export class SectorFpsEngine {
         }
       }
     }
+
+    // Clamp smoothly to the union of walkable platforms & bridges so player cannot fall off edges
+    const edgePad = 0.36;
+    if (!this.isPointOnPlatform(rx, rz, edgePad)) {
+      let bestX = rx;
+      let bestZ = rz;
+      let bestDistSq = Infinity;
+      for (const p of this.currentLevel.platforms) {
+        const minX = p.minX + edgePad;
+        const maxX = p.maxX - edgePad;
+        const minZ = p.minZ + edgePad;
+        const maxZ = p.maxZ - edgePad;
+        if (minX > maxX || minZ > maxZ) continue;
+        const cx = Math.max(minX, Math.min(rx, maxX));
+        const cz = Math.max(minZ, Math.min(rz, maxZ));
+        const dSq = (rx - cx) * (rx - cx) + (rz - cz) * (rz - cz);
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestX = cx;
+          bestZ = cz;
+        }
+      }
+      rx = bestX;
+      rz = bestZ;
+    }
+
     return [rx, rz];
   }
 
@@ -1151,12 +1262,13 @@ export class SectorFpsEngine {
 
     if (this.phase === 'TITLE') {
       this.titlePanTime += dt;
+      const spawn = this.currentLevel.playerSpawn;
       this.camera.position.set(
-        Math.sin(this.titlePanTime * 0.22) * 2.4,
-        2.15 + Math.sin(this.titlePanTime * 0.4) * 0.12,
-        13.5 - Math.cos(this.titlePanTime * 0.18) * 1.8,
+        spawn[0] + Math.sin(this.titlePanTime * 0.22) * 3.8,
+        3.4 + Math.sin(this.titlePanTime * 0.4) * 0.2,
+        spawn[1] - 4.0 - Math.cos(this.titlePanTime * 0.18) * 2.2,
       );
-      this.camera.lookAt(0, 1.4, -4);
+      this.camera.lookAt(0, 1.8, -6);
       this.weapon.root.visible = false;
       this.animateProps(dt);
     } else if (this.phase === 'PLAYING') {
@@ -1450,7 +1562,7 @@ export class SectorFpsEngine {
           }
           const nx = enemy.x + mx;
           const nz = enemy.z + mz;
-          if (!this.pointInsideWall(nx, nz, 0.55)) {
+          if (!this.pointInsideWall(nx, nz, 0.55) && this.isPointOnPlatform(nx, nz, 0.35)) {
             enemy.x = nx;
             enemy.z = nz;
             enemy.model.root.position.set(enemy.x, 0, enemy.z);
