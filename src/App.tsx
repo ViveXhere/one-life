@@ -47,7 +47,6 @@ const INITIAL_HUD: HudSnapshot = {
   objectiveText: 'LOCATE SECURITY KEYCARD IN SECTOR BAY',
   objectiveProgress: 0,
   isAimingAtEnemy: false,
-  isScoped: false,
   hitMarkerTimer: 0,
   damageFlash: 0,
   kills: 0,
@@ -431,7 +430,6 @@ function OneBreathApp() {
           isFullscreen={isFullscreen}
           storyTriggerId={storyTriggerId}
           onSetFiring={(active) => engineRef.current?.setFiring(active)}
-          onToggleScope={() => engineRef.current?.toggleScope()}
           onReload={() => engineRef.current?.reload()}
           onCycleWeapon={() => engineRef.current?.cycleWeaponLevel()}
           onPause={handlePause}

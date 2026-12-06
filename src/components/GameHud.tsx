@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Crosshair,
-  Focus,
   Heart,
   Maximize2,
   Minimize2,
@@ -22,7 +21,6 @@ interface GameHudProps {
   isFullscreen: boolean;
   storyTriggerId: number;
   onSetFiring: (active: boolean) => void;
-  onToggleScope: () => void;
   onReload: () => void;
   onCycleWeapon: () => void;
   onPause: () => void;
@@ -41,7 +39,6 @@ export const GameHud: React.FC<GameHudProps> = ({
   isFullscreen,
   storyTriggerId,
   onSetFiring,
-  onToggleScope,
   onReload,
   onCycleWeapon,
   onPause,
@@ -556,44 +553,36 @@ export const GameHud: React.FC<GameHudProps> = ({
         </button>
       )}
 
-      {/* Dynamic Center Precision Reticle + Scoped ADS Optic Ring */}
+      {/* Dynamic Center Precision Reticle */}
       <div className="pointer-events-none fixed top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
-        {hud.isScoped && (
-          <div className="pointer-events-none fixed top-1/2 left-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-400/55 shadow-[0_0_40px_rgba(34,211,238,0.18)] sm:h-56 sm:w-56">
-            <div className="absolute top-1/2 -left-4 h-[1px] w-6 bg-cyan-400/70" />
-            <div className="absolute top-1/2 -right-4 h-[1px] w-6 bg-cyan-400/70" />
-            <div className="absolute -top-4 left-1/2 h-6 w-[1px] bg-cyan-400/70" />
-            <div className="absolute -bottom-4 left-1/2 h-6 w-[1px] bg-cyan-400/70" />
-          </div>
-        )}
         <div
-          className={`relative flex items-center justify-center transition-all duration-100 ${
-            hud.isScoped ? 'h-6 w-6' : 'h-9 w-9'
-          } ${hud.isAimingAtEnemy ? 'scale-110' : 'scale-100'}`}
+          className={`relative flex h-9 w-9 items-center justify-center transition-transform duration-100 ${
+            hud.isAimingAtEnemy ? 'scale-110' : 'scale-100'
+          }`}
         >
           <span
             className={`absolute top-0 h-2.5 w-[2px] ${
-              hud.isAimingAtEnemy ? 'bg-red-500' : hud.isScoped ? 'bg-cyan-300' : 'bg-white/90'
+              hud.isAimingAtEnemy ? 'bg-red-500' : 'bg-white/90'
             }`}
           />
           <span
             className={`absolute bottom-0 h-2.5 w-[2px] ${
-              hud.isAimingAtEnemy ? 'bg-red-500' : hud.isScoped ? 'bg-cyan-300' : 'bg-white/90'
+              hud.isAimingAtEnemy ? 'bg-red-500' : 'bg-white/90'
             }`}
           />
           <span
             className={`absolute left-0 h-[2px] w-2.5 ${
-              hud.isAimingAtEnemy ? 'bg-red-500' : hud.isScoped ? 'bg-cyan-300' : 'bg-white/90'
+              hud.isAimingAtEnemy ? 'bg-red-500' : 'bg-white/90'
             }`}
           />
           <span
             className={`absolute right-0 h-[2px] w-2.5 ${
-              hud.isAimingAtEnemy ? 'bg-red-500' : hud.isScoped ? 'bg-cyan-300' : 'bg-white/90'
+              hud.isAimingAtEnemy ? 'bg-red-500' : 'bg-white/90'
             }`}
           />
           <span
             className={`h-1 w-1 rounded-full ${
-              hud.isAimingAtEnemy ? 'bg-red-500' : hud.isScoped ? 'bg-cyan-300' : 'bg-white'
+              hud.isAimingAtEnemy ? 'bg-red-500' : 'bg-white'
             }`}
           />
 
@@ -629,12 +618,12 @@ export const GameHud: React.FC<GameHudProps> = ({
       {!bannerVisible && (
         <div className="pointer-events-none fixed bottom-2.5 left-3 z-20 hidden border border-white/10 bg-[#06070b]/75 px-2 py-0.5 font-mono-tech text-[9px] tracking-wider text-zinc-400 uppercase [@media(hover:hover)_and_(pointer:fine)]:block">
           {hud.isDesktopLocked
-            ? 'WASD · MOUSE · CLICK FIRE · RMB/Q SCOPE · R RELOAD · 1-4 GUN · ESC PAUSE'
-            : 'CLICK TO LOCK AIM · WASD · SPACE FIRE · Q SCOPE · R RELOAD · 1-4 GUN'}
+            ? 'WASD · MOUSE · CLICK FIRE · R RELOAD · 1-4 GUN · ESC PAUSE'
+            : 'CLICK TO LOCK AIM · WASD · SPACE FIRE · R RELOAD · 1-4 GUN'}
         </div>
       )}
 
-      {/* BOTTOM-RIGHT ERGONOMIC THUMB TRIGGERS ONLY: FIRE (left), SCOPE & RLD (right) */}
+      {/* BOTTOM-RIGHT ERGONOMIC THUMB TRIGGERS ONLY: FIRE & RLD */}
       <div
         className="pointer-events-auto fixed right-4 bottom-4 z-30 flex items-end gap-3.5 sm:right-8 sm:bottom-8 sm:gap-5"
         style={{
@@ -672,45 +661,22 @@ export const GameHud: React.FC<GameHudProps> = ({
           <span className="text-[7px] font-normal tracking-wider text-red-100/80">HOLD·AIM</span>
         </button>
 
-        <div className="flex flex-col items-center gap-2.5 pr-1 pb-1 sm:pr-2">
-          <button
-            type="button"
-            onTouchStart={(e) => {
-              e.stopPropagation();
-              onToggleScope();
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleScope();
-            }}
-            aria-label="Toggle Scope"
-            className={`flex h-12 w-12 flex-col items-center justify-center rounded-full border font-mono-tech text-[8px] font-bold tracking-wider uppercase shadow-lg active:scale-95 sm:h-13 sm:w-13 ${
-              hud.isScoped
-                ? 'border-cyan-300 bg-cyan-600/90 text-white shadow-[0_0_16px_rgba(34,211,238,0.55)]'
-                : 'border-white/30 bg-[#090b10]/90 text-zinc-200'
-            }`}
-          >
-            <Focus className="h-3.5 w-3.5" />
-            <span className="mt-0.5">SCOPE</span>
-          </button>
-
-          <button
-            type="button"
-            onTouchStart={(e) => {
-              e.stopPropagation();
-              onReload();
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              onReload();
-            }}
-            disabled={hud.isReloading}
-            className="flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/90 font-mono-tech text-[8px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:h-13 sm:w-13"
-          >
-            <RotateCw className={`h-3.5 w-3.5 ${hud.isReloading ? 'animate-spin text-amber-400' : ''}`} />
-            <span className="mt-0.5">RLD</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onTouchStart={(e) => {
+            e.stopPropagation();
+            onReload();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onReload();
+          }}
+          disabled={hud.isReloading}
+          className="mb-1 mr-1 flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/90 font-mono-tech text-[8px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:mr-2 sm:h-13 sm:w-13"
+        >
+          <RotateCw className={`h-3.5 w-3.5 ${hud.isReloading ? 'animate-spin text-amber-400' : ''}`} />
+          <span className="mt-0.5">RLD</span>
+        </button>
       </div>
     </div>
   );

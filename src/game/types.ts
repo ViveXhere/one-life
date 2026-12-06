@@ -134,7 +134,6 @@ export interface HudSnapshot {
   objectiveText: string;
   objectiveProgress: number;
   isAimingAtEnemy: boolean;
-  isScoped: boolean;
   hitMarkerTimer: number;
   damageFlash: number;
   kills: number;

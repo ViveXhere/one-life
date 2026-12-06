@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GlbAssetRegistry } from './assets';
 import { SoundEngine } from './audio';
-import { EnemySpawnConfig, LEVELS, LevelConfig, PickupConfig } from './levels';
+import { EnemyKind, EnemySpawnConfig, LEVELS, LevelConfig, PickupConfig } from './levels';
 import {
   EnemyAnimState,
   EnemyModelHandles,
@@ -208,8 +208,6 @@ export class SectorFpsEngine {
   private footstepAccum = 0;
   private wasMovingLastFrame = false;
   private isAimingAtEnemy = false;
-  private isScoped = false;
-  private scopeAlpha = 0;
   private lookSensitivity = 1.65;
   private lastHudEmit = 0;
   private popupSeq = 1;
@@ -470,7 +468,6 @@ export class SectorFpsEngine {
     this.joyVecX = 0;
     this.joyVecY = 0;
     this.isFiringHeld = false;
-    this.isScoped = false;
   };
 
   private onWindowMouseUp = (e: MouseEvent): void => {
@@ -503,8 +500,6 @@ export class SectorFpsEngine {
     if (this.isPointerLocked && e.button === 0) {
       this.isFiringHeld = true;
       this.fire();
-    } else if (e.button === 2) {
-      this.toggleScope();
     }
   };
 
@@ -513,7 +508,6 @@ export class SectorFpsEngine {
     if (this.phase !== 'PLAYING') return;
     this.sound.unlock();
     if (e.code === 'KeyR') this.reload();
-    if (e.code === 'KeyQ' || e.code === 'ShiftLeft') this.toggleScope();
     if (e.code === 'Space' || e.code === 'KeyF') this.fire();
     if (e.code === 'Digit1') this.selectWeaponLevel(1);
     if (e.code === 'Digit2') this.selectWeaponLevel(2);
@@ -536,7 +530,6 @@ export class SectorFpsEngine {
       this.joyVecX = 0;
       this.joyVecY = 0;
       this.isFiringHeld = false;
-      this.isScoped = false;
       this.keys = {};
       if (this.isPointerLocked) {
         document.exitPointerLock?.();
@@ -551,19 +544,6 @@ export class SectorFpsEngine {
 
   public setLookSensitivity(value: number): void {
     this.lookSensitivity = THREE.MathUtils.clamp(value, 0.4, 3.8);
-  }
-
-  public toggleScope(): void {
-    if (this.phase !== 'PLAYING') return;
-    this.isScoped = !this.isScoped;
-    this.sound.playEmptyClick();
-    this.emitHud(true);
-  }
-
-  public setScoped(active: boolean): void {
-    if (this.phase !== 'PLAYING') return;
-    this.isScoped = active;
-    this.emitHud(true);
   }
 
   public setFiring(active: boolean): void {
@@ -646,7 +626,7 @@ export class SectorFpsEngine {
   }
 
   public applyLookDelta(dxRadians: number, dyRadians: number): void {
-    const mult = this.lookSensitivity * (this.isScoped ? 0.55 : 1.0);
+    const mult = this.lookSensitivity;
     const sx = dxRadians * mult;
     const sy = dyRadians * mult;
     this.yaw -= sx;
@@ -776,21 +756,87 @@ export class SectorFpsEngine {
     });
     this.levelDisposables.push(railMat);
 
-    lvl.platforms.forEach((p, idx) => {
+    const isCoveredOutside = (x: number, z: number) =>
+      lvl.platforms.some(
+        (other) =>
+          x >= other.minX + 0.02 &&
+          x <= other.maxX - 0.02 &&
+          z >= other.minZ + 0.02 &&
+          z <= other.maxZ - 0.02,
+      );
+
+    const addExposedRailAlongZ = (edgeX: number, outSign: -1 | 1, minZ: number, maxZ: number) => {
+      let runStart: number | null = null;
+      const step = 1.0;
+      for (let z = minZ; z < maxZ - 0.05; z += step) {
+        const nextZ = Math.min(maxZ, z + step);
+        const midZ = (z + nextZ) * 0.5;
+        const exposed = !isCoveredOutside(edgeX + outSign * 0.45, midZ);
+        if (exposed && runStart === null) {
+          runStart = z;
+        } else if (!exposed && runStart !== null) {
+          const len = z - runStart;
+          if (len >= 0.8) {
+            const railGeo = new THREE.BoxGeometry(0.16, 0.72, len);
+            const rail = new THREE.Mesh(railGeo, railMat);
+            rail.position.set(edgeX - outSign * 0.12, 0.36, (runStart + z) * 0.5);
+            this.levelGroup.add(rail);
+            this.levelDisposables.push(railGeo);
+          }
+          runStart = null;
+        }
+      }
+      if (runStart !== null) {
+        const len = maxZ - runStart;
+        if (len >= 0.8) {
+          const railGeo = new THREE.BoxGeometry(0.16, 0.72, len);
+          const rail = new THREE.Mesh(railGeo, railMat);
+          rail.position.set(edgeX - outSign * 0.12, 0.36, (runStart + maxZ) * 0.5);
+          this.levelGroup.add(rail);
+          this.levelDisposables.push(railGeo);
+        }
+      }
+    };
+
+    const addExposedRailAlongX = (edgeZ: number, outSign: -1 | 1, minX: number, maxX: number) => {
+      let runStart: number | null = null;
+      const step = 1.0;
+      for (let x = minX; x < maxX - 0.05; x += step) {
+        const nextX = Math.min(maxX, x + step);
+        const midX = (x + nextX) * 0.5;
+        const exposed = !isCoveredOutside(midX, edgeZ + outSign * 0.45);
+        if (exposed && runStart === null) {
+          runStart = x;
+        } else if (!exposed && runStart !== null) {
+          const len = x - runStart;
+          if (len >= 0.8) {
+            const railGeo = new THREE.BoxGeometry(len, 0.72, 0.16);
+            const rail = new THREE.Mesh(railGeo, railMat);
+            rail.position.set((runStart + x) * 0.5, 0.36, edgeZ - outSign * 0.12);
+            this.levelGroup.add(rail);
+            this.levelDisposables.push(railGeo);
+          }
+          runStart = null;
+        }
+      }
+      if (runStart !== null) {
+        const len = maxX - runStart;
+        if (len >= 0.8) {
+          const railGeo = new THREE.BoxGeometry(len, 0.72, 0.16);
+          const rail = new THREE.Mesh(railGeo, railMat);
+          rail.position.set((runStart + maxX) * 0.5, 0.36, edgeZ - outSign * 0.12);
+          this.levelGroup.add(rail);
+          this.levelDisposables.push(railGeo);
+        }
+      }
+    };
+
+    lvl.platforms.forEach((p) => {
       const sx = p.maxX - p.minX;
       const sz = p.maxZ - p.minZ;
       const cx = (p.minX + p.maxX) * 0.5;
       const cz = (p.minZ + p.maxZ) * 0.5;
       const thickness = p.surface === 'BRIDGE' ? 0.55 : 2.6;
-      const baseTopY =
-        p.surface === 'BRIDGE'
-          ? 0.045
-          : p.surface === 'PATH' || p.surface === 'ROAD'
-            ? 0.028
-            : p.surface === 'DECK'
-              ? 0.014
-              : 0.0;
-      const topY = baseTopY + idx * 0.0025;
       const geo = new THREE.BoxGeometry(sx, thickness, sz);
       const mat =
         p.surface === 'BRIDGE'
@@ -799,30 +845,17 @@ export class SectorFpsEngine {
             ? pathMat
             : floorMat;
       const deck = new THREE.Mesh(geo, mat);
-      deck.position.set(cx, topY - thickness * 0.5, cz);
+      deck.position.set(cx, -thickness * 0.5, cz);
       deck.receiveShadow = true;
       this.levelGroup.add(deck);
       this.levelDisposables.push(geo);
 
+      // Build bridge safety rails ONLY along edges facing empty drop-offs (never blocking junctions!)
       if (p.hasRails) {
-        const longAlongZ = sz >= sx;
-        if (longAlongZ) {
-          const railGeo = new THREE.BoxGeometry(0.16, 0.75, Math.max(1, sz - 1.2));
-          const railL = new THREE.Mesh(railGeo, railMat);
-          railL.position.set(p.minX + 0.14, topY + 0.38, cz);
-          const railR = new THREE.Mesh(railGeo, railMat);
-          railR.position.set(p.maxX - 0.14, topY + 0.38, cz);
-          this.levelGroup.add(railL, railR);
-          this.levelDisposables.push(railGeo);
-        } else {
-          const railGeo = new THREE.BoxGeometry(Math.max(1, sx - 1.2), 0.75, 0.16);
-          const railN = new THREE.Mesh(railGeo, railMat);
-          railN.position.set(cx, topY + 0.38, p.minZ + 0.14);
-          const railS = new THREE.Mesh(railGeo, railMat);
-          railS.position.set(cx, topY + 0.38, p.maxZ - 0.14);
-          this.levelGroup.add(railN, railS);
-          this.levelDisposables.push(railGeo);
-        }
+        addExposedRailAlongZ(p.minX, -1, p.minZ, p.maxZ);
+        addExposedRailAlongZ(p.maxX, 1, p.minZ, p.maxZ);
+        addExposedRailAlongX(p.minZ, -1, p.minX, p.maxX);
+        addExposedRailAlongX(p.maxZ, 1, p.minX, p.maxX);
       }
     });
 
@@ -908,6 +941,13 @@ export class SectorFpsEngine {
     this.levelGroup.add(this.exitHandle.root);
   }
 
+  private getEnemyRadius(kind: EnemyKind): number {
+    if (kind === 'WARDEN') return 0.95;
+    if (kind === 'ENFORCER') return 0.72;
+    if (kind === 'DRONE') return 0.65;
+    return 0.58;
+  }
+
   private spawnEnemies(): void {
     this.enemies = [];
     this.enemyHitMeshes = [];
@@ -926,7 +966,27 @@ export class SectorFpsEngine {
                   ? buildSniperTurret(this.glbRegistry)
                   : buildSentinelGuard(this.glbRegistry);
 
-      model.root.position.set(cfg.x, 0, cfg.z);
+      const radius = this.getEnemyRadius(cfg.kind);
+      let [spawnX, spawnZ] = this.resolveEntityPosition(cfg.x, cfg.z, radius);
+      if (this.pointInsideObstacle(spawnX, spawnZ, radius * 0.9)) {
+        // Spiral fallback search to guarantee spawn is never inside a pillar, crate, or terminal
+        outer: for (let ring = 1; ring <= 4; ring++) {
+          const dist = ring * 1.1;
+          for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            const tx = cfg.x + Math.cos(ang) * dist;
+            const tz = cfg.z + Math.sin(ang) * dist;
+            const [cx, cz] = this.resolveEntityPosition(tx, tz, radius);
+            if (!this.pointInsideObstacle(cx, cz, radius * 0.85) && this.isPointOnPlatform(cx, cz, radius * 0.6)) {
+              spawnX = cx;
+              spawnZ = cz;
+              break outer;
+            }
+          }
+        }
+      }
+
+      model.root.position.set(spawnX, 0, spawnZ);
       this.levelGroup.add(model.root);
 
       const enemy: ActiveEnemy = {
@@ -937,8 +997,8 @@ export class SectorFpsEngine {
         alive: true,
         dying: false,
         deathTimer: 0,
-        x: cfg.x,
-        z: cfg.z,
+        x: spawnX,
+        z: spawnZ,
         patrolDir: 1,
         cooldown: 0.9 + Math.random() * 0.8,
         windupRemaining: 0,
@@ -1079,7 +1139,6 @@ export class SectorFpsEngine {
     if (this.phase !== 'PLAYING') return;
     const maxMag = WEAPON_LEVELS[this.weaponLevel].magSize;
     if (this.isReloading || this.ammo >= maxMag || this.reserveAmmo <= 0) return;
-    this.isScoped = false;
     this.isReloading = true;
     this.reloadTimer = RELOAD_DURATION;
     this.sound.playReload();
@@ -1198,13 +1257,29 @@ export class SectorFpsEngine {
     return true;
   }
 
-  private isPointOnPlatform(x: number, z: number, pad: number): boolean {
+  private getObstacleAABBs(): { minX: number; maxX: number; minZ: number; maxZ: number }[] {
+    const list: { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
+      ...this.currentLevel.walls,
+    ];
+    if (this.currentLevel.terminalPos) {
+      const [tx, tz] = this.currentLevel.terminalPos;
+      list.push({ minX: tx - 0.68, maxX: tx + 0.68, minZ: tz - 0.68, maxZ: tz + 0.68 });
+    }
+    for (const r of this.relayNodes) {
+      if (!r.destroyed) {
+        list.push({ minX: r.x - 0.72, maxX: r.x + 0.72, minZ: r.z - 0.72, maxZ: r.z + 0.72 });
+      }
+    }
+    return list;
+  }
+
+  private pointInAnyRawPlatform(x: number, z: number): boolean {
     for (const p of this.currentLevel.platforms) {
       if (
-        x >= p.minX + pad &&
-        x <= p.maxX - pad &&
-        z >= p.minZ + pad &&
-        z <= p.maxZ - pad
+        x >= p.minX - 0.02 &&
+        x <= p.maxX + 0.02 &&
+        z >= p.minZ - 0.02 &&
+        z <= p.maxZ + 0.02
       ) {
         return true;
       }
@@ -1212,37 +1287,61 @@ export class SectorFpsEngine {
     return false;
   }
 
-  private resolveCollision(nx: number, nz: number): [number, number] {
-    let rx = nx;
-    let rz = nz;
-    for (const w of this.currentLevel.walls) {
-      const closestX = Math.max(w.minX, Math.min(rx, w.maxX));
-      const closestZ = Math.max(w.minZ, Math.min(rz, w.maxZ));
-      const dx = rx - closestX;
-      const dz = rz - closestZ;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
-        const dist = Math.sqrt(distSq);
-        if (dist > 0.0001) {
-          const overlap = PLAYER_RADIUS - dist;
-          rx += (dx / dist) * overlap;
-          rz += (dz / dist) * overlap;
-        } else {
-          const penLeft = Math.abs(rx - w.minX);
-          const penRight = Math.abs(w.maxX - rx);
-          const penTop = Math.abs(rz - w.minZ);
-          const penBot = Math.abs(w.maxZ - rz);
-          const minPen = Math.min(penLeft, penRight, penTop, penBot);
-          if (minPen === penLeft) rx = w.minX - PLAYER_RADIUS;
-          else if (minPen === penRight) rx = w.maxX + PLAYER_RADIUS;
-          else if (minPen === penTop) rz = w.minZ - PLAYER_RADIUS;
-          else rz = w.maxZ + PLAYER_RADIUS;
+  private isPointOnPlatform(x: number, z: number, pad: number): boolean {
+    if (!this.pointInAnyRawPlatform(x, z)) return false;
+    if (pad <= 0) return true;
+    const d = pad * 0.72;
+    return (
+      this.pointInAnyRawPlatform(x + pad, z) &&
+      this.pointInAnyRawPlatform(x - pad, z) &&
+      this.pointInAnyRawPlatform(x, z + pad) &&
+      this.pointInAnyRawPlatform(x, z - pad) &&
+      this.pointInAnyRawPlatform(x + d, z + d) &&
+      this.pointInAnyRawPlatform(x - d, z + d) &&
+      this.pointInAnyRawPlatform(x + d, z - d) &&
+      this.pointInAnyRawPlatform(x - d, z - d)
+    );
+  }
+
+  private pushOutOfObstacles(rx: number, rz: number, radius: number): [number, number] {
+    let x = rx;
+    let z = rz;
+    const obstacles = this.getObstacleAABBs();
+    for (let pass = 0; pass < 2; pass++) {
+      for (const w of obstacles) {
+        const closestX = Math.max(w.minX, Math.min(x, w.maxX));
+        const closestZ = Math.max(w.minZ, Math.min(z, w.maxZ));
+        const dx = x - closestX;
+        const dz = z - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < radius * radius) {
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.0001) {
+            const overlap = radius - dist;
+            x += (dx / dist) * overlap;
+            z += (dz / dist) * overlap;
+          } else {
+            const penLeft = Math.abs(x - w.minX);
+            const penRight = Math.abs(w.maxX - x);
+            const penTop = Math.abs(z - w.minZ);
+            const penBot = Math.abs(w.maxZ - z);
+            const minPen = Math.min(penLeft, penRight, penTop, penBot);
+            if (minPen === penLeft) x = w.minX - radius;
+            else if (minPen === penRight) x = w.maxX + radius;
+            else if (minPen === penTop) z = w.minZ - radius;
+            else z = w.maxZ + radius;
+          }
         }
       }
     }
+    return [x, z];
+  }
 
-    // Clamp smoothly to the union of walkable platforms & bridges so player cannot fall off edges
-    const edgePad = 0.36;
+  private resolveEntityPosition(nx: number, nz: number, radius: number): [number, number] {
+    let [rx, rz] = this.pushOutOfObstacles(nx, nz, radius);
+
+    // Clamp cleanly to the union of walkable platforms & bridges so entities cannot walk off ledges
+    const edgePad = Math.min(0.6, Math.max(0.34, radius * 0.72));
     if (!this.isPointOnPlatform(rx, rz, edgePad)) {
       let bestX = rx;
       let bestZ = rz;
@@ -1264,9 +1363,14 @@ export class SectorFpsEngine {
       }
       rx = bestX;
       rz = bestZ;
+      [rx, rz] = this.pushOutOfObstacles(rx, rz, radius);
     }
 
     return [rx, rz];
+  }
+
+  private resolveCollision(nx: number, nz: number): [number, number] {
+    return this.resolveEntityPosition(nx, nz, PLAYER_RADIUS);
   }
 
   private applyPlayerDamage(amount: number, sourceName: string): void {
@@ -1595,6 +1699,7 @@ export class SectorFpsEngine {
                 : 4.2;
 
         if (enemy.config.speed > 0 && dist > minEngageDist) {
+          const radius = this.getEnemyRadius(enemy.config.kind);
           const step = enemy.config.speed * 0.72 * dt;
           let mx = (dx / dist) * step;
           let mz = (dz / dist) * step;
@@ -1603,11 +1708,24 @@ export class SectorFpsEngine {
             mx += (-dz / dist) * strafe;
             mz += (dx / dist) * strafe;
           }
-          const nx = enemy.x + mx;
-          const nz = enemy.z + mz;
-          if (!this.pointInsideWall(nx, nz, 0.55) && this.isPointOnPlatform(nx, nz, 0.35)) {
-            enemy.x = nx;
-            enemy.z = nz;
+          const prevX = enemy.x;
+          const prevZ = enemy.z;
+          let [rx, rz] = this.resolveEntityPosition(prevX + mx, prevZ + mz, radius);
+          // Axis-slide fallback if diagonal path was blocked by a pillar/wall/bridge edge
+          if (Math.hypot(rx - prevX, rz - prevZ) < step * 0.22) {
+            const [sx, sz] = this.resolveEntityPosition(prevX + mx, prevZ, radius);
+            const [zx, zz] = this.resolveEntityPosition(prevX, prevZ + mz, radius);
+            if (Math.hypot(sx - prevX, sz - prevZ) >= Math.hypot(zx - prevX, zz - prevZ)) {
+              rx = sx;
+              rz = sz;
+            } else {
+              rx = zx;
+              rz = zz;
+            }
+          }
+          if (Math.hypot(rx - prevX, rz - prevZ) > 0.002) {
+            enemy.x = rx;
+            enemy.z = rz;
             enemy.model.root.position.set(enemy.x, 0, enemy.z);
             enemy.walkPhase += dt * (enemy.config.kind === 'RUSHER' ? 10.5 : 7.5);
             enemy.isMoving = true;
@@ -1645,6 +1763,7 @@ export class SectorFpsEngine {
           enemy.config.patrolZ !== undefined &&
           enemy.config.speed > 0
         ) {
+          const radius = this.getEnemyRadius(enemy.config.kind);
           const tx = enemy.patrolDir === 1 ? enemy.config.patrolX : enemy.config.x;
           const tz = enemy.patrolDir === 1 ? enemy.config.patrolZ : enemy.config.z;
           const pdx = tx - enemy.x;
@@ -1654,13 +1773,24 @@ export class SectorFpsEngine {
             enemy.patrolDir = enemy.patrolDir === 1 ? -1 : 1;
           } else {
             const step = enemy.config.speed * dt;
-            enemy.x += (pdx / pDist) * step;
-            enemy.z += (pdz / pDist) * step;
+            const prevX = enemy.x;
+            const prevZ = enemy.z;
+            const [rx, rz] = this.resolveEntityPosition(
+              prevX + (pdx / pDist) * step,
+              prevZ + (pdz / pDist) * step,
+              radius,
+            );
+            const moved = Math.hypot(rx - prevX, rz - prevZ);
+            if (moved < step * 0.25) {
+              enemy.patrolDir = enemy.patrolDir === 1 ? -1 : 1;
+            }
+            enemy.x = rx;
+            enemy.z = rz;
             enemy.model.root.position.set(enemy.x, 0, enemy.z);
             enemy.model.root.rotation.y = Math.atan2(pdx, pdz);
             enemy.walkPhase += dt * 7.5;
-            enemy.isMoving = true;
-            animState = 'WALK';
+            enemy.isMoving = moved > 0.002;
+            if (enemy.isMoving) animState = 'WALK';
           }
         }
       }
@@ -1672,6 +1802,53 @@ export class SectorFpsEngine {
       const flinchAlpha = enemy.flinchTimer > 0 ? enemy.flinchTimer / 0.16 : 0;
       enemy.model.setAnimState(animState, dt, enemy.walkPhase, flinchAlpha, 0);
     }
+
+    // Soft enemy-to-enemy separation so enemies never stack inside each other or inside boxes
+    for (let i = 0; i < this.enemies.length; i++) {
+      const a = this.enemies[i];
+      if (!a.alive) continue;
+      const radA = this.getEnemyRadius(a.config.kind);
+      for (let j = i + 1; j < this.enemies.length; j++) {
+        const b = this.enemies[j];
+        if (!b.alive) continue;
+        const radB = this.getEnemyRadius(b.config.kind);
+        const minSep = radA + radB;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const d = Math.hypot(dx, dz);
+        if (d < minSep && d > 0.001) {
+          const push = (minSep - d) * 0.5;
+          const nx = dx / d;
+          const nz = dz / d;
+          if (a.config.speed > 0) {
+            const [ax, az] = this.resolveEntityPosition(a.x - nx * push, a.z - nz * push, radA);
+            a.x = ax;
+            a.z = az;
+            a.model.root.position.set(a.x, 0, a.z);
+          }
+          if (b.config.speed > 0) {
+            const [bx, bz] = this.resolveEntityPosition(b.x + nx * push, b.z + nz * push, radB);
+            b.x = bx;
+            b.z = bz;
+            b.model.root.position.set(b.x, 0, b.z);
+          }
+        }
+      }
+    }
+  }
+
+  private pointInsideObstacle(x: number, z: number, pad: number): boolean {
+    for (const w of this.getObstacleAABBs()) {
+      if (
+        x >= w.minX - pad &&
+        x <= w.maxX + pad &&
+        z >= w.minZ - pad &&
+        z <= w.maxZ + pad
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private pointInsideWall(x: number, z: number, pad: number): boolean {
@@ -1752,16 +1929,7 @@ export class SectorFpsEngine {
     _euler.set(this.pitch, this.yaw, this.strafeTilt, 'YXZ');
     this.camera.quaternion.setFromEuler(_euler);
 
-    // Smooth ADS Scope FOV zoom + optic alignment
-    const targetScope = this.isScoped && !this.isReloading ? 1 : 0;
-    this.scopeAlpha = THREE.MathUtils.damp(this.scopeAlpha, targetScope, 14, dt);
-    const targetFov = THREE.MathUtils.lerp(72, 42, this.scopeAlpha);
-    if (Math.abs(this.camera.fov - targetFov) > 0.03) {
-      this.camera.fov = targetFov;
-      this.camera.updateProjectionMatrix();
-    }
-
-    // Authentic FPS viewmodel kinetics: look inertia, figure-8 bob, recoil blowback, ADS, reload & equip
+    // Authentic FPS viewmodel kinetics: look inertia, figure-8 bob, recoil blowback, reload & equip
     this.recoilAmount = THREE.MathUtils.damp(this.recoilAmount, 0, 18, dt);
     this.recoilRoll = THREE.MathUtils.damp(this.recoilRoll, 0, 14, dt);
     this.lookSwayX = THREE.MathUtils.damp(this.lookSwayX, 0, 11, dt);
@@ -1806,34 +1974,24 @@ export class SectorFpsEngine {
       this.weapon.boltMesh.position.z = baseBoltZ + this.recoilAmount * 0.055 + boltPull;
     }
 
-    const adsDamp = 1 - this.scopeAlpha * 0.72;
     const swayX =
-      (Math.sin(this.breathePhase * 0.8) * 0.0035 +
-        Math.cos(this.walkBobPhase * 0.5) * 0.013 +
-        this.lookSwayX) *
-      adsDamp;
+      Math.sin(this.breathePhase * 0.8) * 0.0035 +
+      Math.cos(this.walkBobPhase * 0.5) * 0.013 +
+      this.lookSwayX;
     const swayY =
-      (Math.cos(this.breathePhase * 1.4) * 0.0035 +
-        Math.abs(Math.sin(this.walkBobPhase)) * 0.014 +
-        this.lookSwayY) *
-      adsDamp;
-
-    const hipX = 0.24;
-    const hipY = -0.21;
-    const hipZ = -0.43;
-    const adsX = 0.0;
-    const adsY = -0.07;
-    const adsZ = -0.31;
+      Math.cos(this.breathePhase * 1.4) * 0.0035 +
+      Math.abs(Math.sin(this.walkBobPhase)) * 0.014 +
+      this.lookSwayY;
 
     this.weapon.root.position.set(
-      THREE.MathUtils.lerp(hipX, adsX, this.scopeAlpha) + swayX - reloadWave * 0.04,
-      THREE.MathUtils.lerp(hipY, adsY, this.scopeAlpha) + swayY - reloadWave * 0.12 - equipDip,
-      THREE.MathUtils.lerp(hipZ, adsZ, this.scopeAlpha) + this.recoilAmount * (0.088 * adsDamp),
+      0.24 + swayX - reloadWave * 0.04,
+      -0.21 + swayY - reloadWave * 0.12 - equipDip,
+      -0.43 + this.recoilAmount * 0.088,
     );
     this.weapon.gunPivot.rotation.set(
-      this.recoilAmount * (0.15 * adsDamp) - reloadWave * 0.32 + equipPitch,
-      THREE.MathUtils.lerp(0.055, 0.0, this.scopeAlpha) + reloadWave * 0.28 + this.lookSwayX * 1.4 * adsDamp,
-      reloadWave * 0.46 + this.strafeTilt * 1.6 * adsDamp + this.recoilRoll * adsDamp,
+      this.recoilAmount * 0.15 - reloadWave * 0.32 + equipPitch,
+      0.055 + reloadWave * 0.28 + this.lookSwayX * 1.4,
+      reloadWave * 0.46 + this.strafeTilt * 1.6 + this.recoilRoll,
     );
 
     if (this.muzzleFlashTimer > 0) {
@@ -1993,7 +2151,6 @@ export class SectorFpsEngine {
       objectiveText: obj.text,
       objectiveProgress: obj.progress,
       isAimingAtEnemy: this.isAimingAtEnemy,
-      isScoped: this.isScoped,
       hitMarkerTimer: this.hitMarkerTimer,
       damageFlash: this.damageFlash,
       kills: this.kills,
