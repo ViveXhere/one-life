@@ -529,6 +529,20 @@ export function buildSentinelGuard(registry?: GlbAssetRegistry): EnemyModelHandl
   });
 }
 
+export function buildRusherTrooper(registry?: GlbAssetRegistry): EnemyModelHandles {
+  const glbHandle = bindGlbEnemy('guard', registry, 1.78, 1.28, 0.46, 1.82, 0.65);
+  if (glbHandle) return glbHandle;
+
+  return buildHumanSoldierRig({
+    scale: 0.95,
+    fabricColor: 0x2b1218,
+    armorColor: 0x991b1b,
+    skinColor: 0x8d6e5a,
+    opticColor: 0xfbbf24,
+    isBoss: false,
+  });
+}
+
 export function buildHeavyEnforcer(registry?: GlbAssetRegistry): EnemyModelHandles {
   const glbHandle = bindGlbEnemy('guard', registry, 2.02, 1.44, 0.54, 2.08, 0.82);
   if (glbHandle) return glbHandle;
@@ -543,17 +557,131 @@ export function buildHeavyEnforcer(registry?: GlbAssetRegistry): EnemyModelHandl
   });
 }
 
-export function buildWardenBoss(registry?: GlbAssetRegistry): EnemyModelHandles {
+const BOSS_VARIANTS = [
+  { fabric: 0x16181f, armor: 0x451a24, optic: 0xff1e2d },
+  { fabric: 0x1e293b, armor: 0x0284c7, optic: 0x38bdf8 },
+  { fabric: 0x271912, armor: 0xb45309, optic: 0xfbbf24 },
+  { fabric: 0x132a24, armor: 0x0f766e, optic: 0x2dd4bf },
+  { fabric: 0x1e1b2e, armor: 0x6d28d9, optic: 0xc084fc },
+];
+
+export function buildWardenBoss(
+  registry?: GlbAssetRegistry,
+  chapterId = 50,
+): EnemyModelHandles {
   const glbHandle = bindGlbEnemy('warden', registry, 2.42, 1.68, 0.75, 2.45, 1.1);
   if (glbHandle) return glbHandle;
 
+  const variant = BOSS_VARIANTS[(Math.max(0, Math.floor(chapterId / 5) - 1)) % BOSS_VARIANTS.length];
   return buildHumanSoldierRig({
     scale: 1.32,
-    fabricColor: 0x16181f,
-    armorColor: 0x2a1419,
+    fabricColor: variant.fabric,
+    armorColor: variant.armor,
     skinColor: 0x735848,
+    opticColor: variant.optic,
     isBoss: true,
   });
+}
+
+/**
+ * Hovering Armed Quad-Rotor Security Drone
+ */
+export function buildHoverDrone(registry?: GlbAssetRegistry): EnemyModelHandles {
+  const glbHandle = bindGlbEnemy('sniper', registry, 1.4, 1.65, 0.55, 1.5, 0.7);
+  if (glbHandle) return glbHandle;
+
+  const root = new THREE.Group();
+  root.add(createContactShadow(0.75));
+
+  const shellMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.35,
+    metalness: 0.85,
+    envMapIntensity: 1.4,
+  });
+  const rotorMat = new THREE.MeshStandardMaterial({
+    color: 0x475569,
+    roughness: 0.25,
+    metalness: 0.9,
+  });
+  const opticMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0ea5e9,
+    emissiveIntensity: 3.0,
+    roughness: 0.15,
+  });
+
+  const rig = new THREE.Group();
+  rig.position.y = 1.65;
+  root.add(rig);
+
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), shellMat);
+  hull.scale.set(1.15, 0.75, 1.25);
+
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 8, 24), rotorMat);
+  halo.rotation.x = Math.PI / 2;
+
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), opticMat);
+  eye.position.set(0, -0.02, 0.34);
+
+  const gunL = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.42, 8), rotorMat);
+  gunL.rotation.x = Math.PI / 2;
+  gunL.position.set(-0.28, -0.1, 0.22);
+
+  const gunR = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.42, 8), rotorMat);
+  gunR.rotation.x = Math.PI / 2;
+  gunR.position.set(0.28, -0.1, 0.22);
+
+  rig.add(hull, halo, eye, gunL, gunR);
+
+  const muzzlePoint = new THREE.Object3D();
+  muzzlePoint.position.set(0, -0.06, 0.45);
+  rig.add(muzzlePoint);
+
+  const telegraphBeam = createTelegraphBeam(0x38bdf8, 0.015);
+  muzzlePoint.add(telegraphBeam);
+
+  const hitProxy = new THREE.Mesh(
+    new THREE.SphereGeometry(0.62, 10, 8),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hitProxy.position.y = 1.65;
+  root.add(hitProxy);
+
+  return {
+    root,
+    visualRoot: rig,
+    headOrTurret: rig,
+    visorMeshes: [eye],
+    armorMeshes: [hull, halo],
+    muzzlePoint,
+    telegraphBeam,
+    hitMeshes: [hitProxy],
+    mixer: null,
+    setAnimState: (state, dt, walkPhase, flinchAlpha, deathAlpha) => {
+      if (state === 'DEATH') {
+        rig.position.y = Math.max(0.25, 1.65 - deathAlpha * 1.4);
+        rig.rotation.z = deathAlpha * 1.2;
+        rig.rotation.x = deathAlpha * 0.8;
+        return;
+      }
+      const hover = Math.sin(performance.now() * 0.005 + walkPhase) * 0.14;
+      rig.position.y = 1.65 + hover;
+      halo.rotation.z += dt * 7.5;
+      rig.rotation.x = THREE.MathUtils.damp(
+        rig.rotation.x,
+        (state === 'WALK' ? 0.14 : 0.04) - flinchAlpha * 0.35,
+        12,
+        dt,
+      );
+      rig.rotation.z = THREE.MathUtils.damp(
+        rig.rotation.z,
+        Math.sin(walkPhase) * 0.12 + flinchAlpha * 0.25,
+        12,
+        dt,
+      );
+    },
+  };
 }
 
 /**
@@ -711,6 +839,54 @@ export function buildKeycardObjective(): {
   root.add(light);
 
   return { root, cardMesh, light };
+}
+
+/**
+ * Shootable OMEGA Lockdown Relay Core (for POWER_NODES missions)
+ */
+export function buildRelayCore(): {
+  root: THREE.Group;
+  coreMesh: THREE.Mesh;
+  ringMesh: THREE.Mesh;
+  hitMesh: THREE.Mesh;
+  light: THREE.PointLight;
+} {
+  const root = new THREE.Group();
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0x1e232d,
+    roughness: 0.45,
+    metalness: 0.8,
+  });
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    emissive: 0xef4444,
+    emissiveIntensity: 2.6,
+    roughness: 0.2,
+  });
+
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.58, 0.85, 10), baseMat);
+  pedestal.position.y = 0.425;
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 10), baseMat);
+  cap.position.y = 2.05;
+
+  const coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), coreMat);
+  coreMesh.position.y = 1.42;
+
+  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.035, 8, 24), coreMat);
+  ringMesh.position.y = 1.42;
+
+  const hitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.65, 0.65, 2.2, 8),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hitMesh.position.y = 1.1;
+
+  const light = new THREE.PointLight(0xef4444, 4.5, 10);
+  light.position.y = 1.5;
+
+  root.add(pedestal, cap, coreMesh, ringMesh, hitMesh, light);
+  return { root, coreMesh, ringMesh, hitMesh, light };
 }
 
 /**

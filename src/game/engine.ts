@@ -9,8 +9,11 @@ import {
   buildBunkerCeilingArchitecture,
   buildExitPortal,
   buildHeavyEnforcer,
+  buildHoverDrone,
   buildKeycardObjective,
   buildOverrideTerminal,
+  buildRelayCore,
+  buildRusherTrooper,
   buildSentinelGuard,
   buildSniperTurret,
   buildSupplyPickup,
@@ -72,6 +75,14 @@ interface ActivePickup {
   config: PickupConfig;
   handle: ReturnType<typeof buildSupplyPickup>;
   collected: boolean;
+}
+
+interface ActiveRelayNode {
+  handle: ReturnType<typeof buildRelayCore>;
+  x: number;
+  z: number;
+  hp: number;
+  destroyed: boolean;
 }
 
 export interface EngineCallbacks {
@@ -207,6 +218,8 @@ export class SectorFpsEngine {
   private hackProgress = 0;
   private hackTickAccum = 0;
   private hackComplete = false;
+  private relayNodes: ActiveRelayNode[] = [];
+  private relayHitMeshes: THREE.Object3D[] = [];
   private exitUnlocked = false;
   private exitHandle: ReturnType<typeof buildExitPortal> | null = null;
   private pickups: ActivePickup[] = [];
@@ -225,6 +238,7 @@ export class SectorFpsEngine {
   private keys: Record<string, boolean> = {};
   private joyVecX = 0;
   private joyVecY = 0;
+  private isFiringHeld = false;
   private isPointerLocked = false;
 
   // Loop management
@@ -414,6 +428,7 @@ export class SectorFpsEngine {
     document.addEventListener('fullscreenchange', this.onResize);
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('mouseup', this.onWindowMouseUp);
     window.addEventListener('blur', this.onWindowBlur);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
     document.addEventListener('mousemove', this.onMouseMove);
@@ -436,10 +451,20 @@ export class SectorFpsEngine {
     this.keys = {};
     this.joyVecX = 0;
     this.joyVecY = 0;
+    this.isFiringHeld = false;
+  };
+
+  private onWindowMouseUp = (e: MouseEvent): void => {
+    if (e.button === 0) {
+      this.isFiringHeld = false;
+    }
   };
 
   private onPointerLockChange = (): void => {
     this.isPointerLocked = document.pointerLockElement === this.renderer.domElement;
+    if (!this.isPointerLocked) {
+      this.isFiringHeld = false;
+    }
     this.emitHud(true);
   };
 
@@ -457,6 +482,7 @@ export class SectorFpsEngine {
       return;
     }
     if (this.isPointerLocked && e.button === 0) {
+      this.isFiringHeld = true;
       this.fire();
     }
   };
@@ -487,6 +513,7 @@ export class SectorFpsEngine {
     if (phase !== 'PLAYING') {
       this.joyVecX = 0;
       this.joyVecY = 0;
+      this.isFiringHeld = false;
       this.keys = {};
       if (this.isPointerLocked) {
         document.exitPointerLock?.();
@@ -497,6 +524,16 @@ export class SectorFpsEngine {
       this.keys = {};
     }
     this.emitHud(true);
+  }
+
+  public setFiring(active: boolean): void {
+    if (active) {
+      this.sound.unlock();
+    }
+    this.isFiringHeld = active;
+    if (active && this.phase === 'PLAYING') {
+      this.fire();
+    }
   }
 
   public setGodMode(enabled: boolean): void {
@@ -593,6 +630,8 @@ export class SectorFpsEngine {
       p.mesh.visible = false;
     }
     this.pickups = [];
+    this.relayNodes = [];
+    this.relayHitMeshes = [];
     this.damagePopups = [];
   }
 
@@ -605,9 +644,21 @@ export class SectorFpsEngine {
 
     this.clearCurrentLevel();
 
-    if (this.scene.fog instanceof THREE.FogExp2) {
-      this.scene.fog.density = Math.min(this.currentLevel.fogDensity ?? 0.012, 0.013);
+    const biome = this.currentLevel.biome;
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.setHex(biome.skyColor);
     }
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.setHex(biome.fogColor);
+      this.scene.fog.density = Math.min(this.currentLevel.fogDensity ?? 0.01, 0.013);
+    }
+
+    const [wallMat, pillarMat, reactorMat, floorMat] = this
+      .sharedLevelMaterials as THREE.MeshStandardMaterial[];
+    wallMat.color.setHex(biome.wallColor);
+    pillarMat.color.setHex(biome.pillarColor);
+    floorMat.color.setHex(biome.floorColor);
+    reactorMat.emissive.setHex(biome.accentColor);
 
     this.playerX = this.currentLevel.playerSpawn[0];
     this.playerZ = this.currentLevel.playerSpawn[1];
@@ -712,6 +763,24 @@ export class SectorFpsEngine {
       this.levelGroup.add(this.terminalHandle.root);
     }
 
+    if (lvl.relayNodes) {
+      for (const [rx, rz] of lvl.relayNodes) {
+        const handle = buildRelayCore();
+        handle.root.position.set(rx, 0, rz);
+        this.levelGroup.add(handle.root);
+        const node: ActiveRelayNode = {
+          handle,
+          x: rx,
+          z: rz,
+          hp: 60 + Math.floor(lvl.id * 1.5),
+          destroyed: false,
+        };
+        handle.hitMesh.userData.relay = node;
+        this.relayNodes.push(node);
+        this.relayHitMeshes.push(handle.hitMesh);
+      }
+    }
+
     if (lvl.pickups) {
       for (const pk of lvl.pickups) {
         const handle = buildSupplyPickup(pk.kind);
@@ -733,12 +802,16 @@ export class SectorFpsEngine {
     for (const cfg of this.currentLevel.enemies) {
       const model =
         cfg.kind === 'WARDEN'
-          ? buildWardenBoss(this.glbRegistry)
+          ? buildWardenBoss(this.glbRegistry, this.currentChapter)
           : cfg.kind === 'ENFORCER'
             ? buildHeavyEnforcer(this.glbRegistry)
-            : cfg.kind === 'SNIPER'
-              ? buildSniperTurret(this.glbRegistry)
-              : buildSentinelGuard(this.glbRegistry);
+            : cfg.kind === 'RUSHER'
+              ? buildRusherTrooper(this.glbRegistry)
+              : cfg.kind === 'DRONE'
+                ? buildHoverDrone(this.glbRegistry)
+                : cfg.kind === 'SNIPER'
+                  ? buildSniperTurret(this.glbRegistry)
+                  : buildSentinelGuard(this.glbRegistry);
 
       model.root.position.set(cfg.x, 0, cfg.z);
       this.levelGroup.add(model.root);
@@ -810,12 +883,44 @@ export class SectorFpsEngine {
     this.sound.playGunshot(this.weaponLevel);
 
     this.shootRaycaster.setFromCamera(_screenCenter, this.camera);
-    const hits = this.shootRaycaster.intersectObjects(this.enemyHitMeshes, false);
+    const hitTargets =
+      this.relayHitMeshes.length > 0
+        ? [...this.enemyHitMeshes, ...this.relayHitMeshes]
+        : this.enemyHitMeshes;
+    const hits = this.shootRaycaster.intersectObjects(hitTargets, false);
 
     if (hits.length > 0) {
       const hit = hits[0];
       const enemy = hit.object.userData.enemy as ActiveEnemy | undefined;
+      const relay = hit.object.userData.relay as ActiveRelayNode | undefined;
+
       if (
+        relay &&
+        !relay.destroyed &&
+        this.hasLineOfSight(this.playerX, this.playerZ, relay.x, relay.z)
+      ) {
+        const damage = spec.damage;
+        relay.hp -= damage;
+        this.hitMarkerTimer = 0.16;
+        this.spawnSparks(hit.point, 10);
+        const broken = relay.hp <= 0;
+        this.pushDamagePopup(hit.point, damage, broken);
+        if (broken) {
+          relay.destroyed = true;
+          relay.handle.root.visible = false;
+          this.sound.playEnemyHit(true);
+          const done = this.relayNodes.filter((n) => n.destroyed).length;
+          const total = this.relayNodes.length;
+          if (done >= total) {
+            this.pushNotice('ALL RELAY CORES DESTROYED — LIFT UNSEALED');
+            this.unlockExit();
+          } else {
+            this.pushNotice(`RELAY CORE DESTROYED (${done}/${total})`);
+          }
+        } else {
+          this.sound.playEnemyHit(false);
+        }
+      } else if (
         enemy &&
         enemy.alive &&
         this.hasLineOfSight(this.playerX, this.playerZ, enemy.x, enemy.z)
@@ -839,12 +944,11 @@ export class SectorFpsEngine {
           enemy.model.telegraphBeam.visible = false;
           this.hitstopTimer = 0.04;
           this.kills += 1;
-          // Adrenaline recovery on kill keeps momentum fair across 6 chapters
           this.hp = Math.min(this.maxHp, this.hp + 8);
           this.sound.playEnemyHit(true);
           this.syncWeaponUnlocks(true);
           this.callbacks.onKillRecorded(this.kills);
-          this.checkWardenUnlock();
+          this.checkKillBasedUnlock();
         } else {
           this.sound.playEnemyHit(false);
         }
@@ -868,7 +972,7 @@ export class SectorFpsEngine {
     this.emitHud(true);
   }
 
-  private checkWardenUnlock(): void {
+  private checkKillBasedUnlock(): void {
     if (this.exitUnlocked) return;
     const warden = this.enemies.find((e) => e.config.kind === 'WARDEN');
     if (warden && !warden.alive) {
@@ -878,6 +982,17 @@ export class SectorFpsEngine {
         'SECTOR BOSS';
       this.pushNotice(`${bossLabel} ELIMINATED — EXIT PORTAL UNSEALED`);
       this.unlockExit();
+      return;
+    }
+
+    if (this.currentLevel.missionType === 'HOSTILE_SWEEP') {
+      const remaining = this.enemies.filter((e) => e.alive).length;
+      if (remaining === 0) {
+        this.pushNotice('SECTOR PURGED — EXTRACTION PORTAL UNSEALED');
+        this.unlockExit();
+      } else {
+        this.pushNotice(`HOSTILE DOWN — ${remaining} REMAINING`);
+      }
     }
   }
 
@@ -936,11 +1051,13 @@ export class SectorFpsEngine {
     const speed =
       enemy.config.kind === 'SNIPER'
         ? 22
-        : enemy.config.kind === 'WARDEN'
-          ? 15
-          : enemy.config.kind === 'ENFORCER'
-            ? 14
-            : 13;
+        : enemy.config.kind === 'DRONE'
+          ? 16
+          : enemy.config.kind === 'WARDEN'
+            ? 15
+            : enemy.config.kind === 'ENFORCER'
+              ? 14
+              : 13;
     slot.active = true;
     slot.pos.copy(_vecA);
     slot.vel.copy(_vecC).multiplyScalar(speed);
@@ -1171,6 +1288,15 @@ export class SectorFpsEngine {
       this.wasMovingLastFrame = false;
       this.walkBobPhase = THREE.MathUtils.damp(this.walkBobPhase, 0, 8, dt);
     }
+
+    // Continuous hold-to-fire support (mobile FIRE button hold, mouse hold, or Space/F hold)
+    if (
+      (this.isFiringHeld || this.keys['Space'] || this.keys['KeyF']) &&
+      !this.isReloading &&
+      this.fireCooldown <= 0
+    ) {
+      this.fire();
+    }
   }
 
   private updateObjectives(dt: number): void {
@@ -1304,18 +1430,31 @@ export class SectorFpsEngine {
         const targetAngle = Math.atan2(dx, dz);
         enemy.model.root.rotation.y = targetAngle;
 
-        if (
-          enemy.config.speed > 0 &&
-          dist > (enemy.config.kind === 'WARDEN' ? 5.5 : 4.2)
-        ) {
-          const step = enemy.config.speed * 0.65 * dt;
-          const nx = enemy.x + (dx / dist) * step;
-          const nz = enemy.z + (dz / dist) * step;
+        const minEngageDist =
+          enemy.config.kind === 'RUSHER'
+            ? 2.2
+            : enemy.config.kind === 'WARDEN'
+              ? 5.5
+              : enemy.config.kind === 'DRONE'
+                ? 5.0
+                : 4.2;
+
+        if (enemy.config.speed > 0 && dist > minEngageDist) {
+          const step = enemy.config.speed * 0.72 * dt;
+          let mx = (dx / dist) * step;
+          let mz = (dz / dist) * step;
+          if (enemy.config.kind === 'DRONE') {
+            const strafe = Math.sin(enemy.walkPhase * 0.6) * step * 0.7;
+            mx += (-dz / dist) * strafe;
+            mz += (dx / dist) * strafe;
+          }
+          const nx = enemy.x + mx;
+          const nz = enemy.z + mz;
           if (!this.pointInsideWall(nx, nz, 0.55)) {
             enemy.x = nx;
             enemy.z = nz;
             enemy.model.root.position.set(enemy.x, 0, enemy.z);
-            enemy.walkPhase += dt * 7.5;
+            enemy.walkPhase += dt * (enemy.config.kind === 'RUSHER' ? 10.5 : 7.5);
             enemy.isMoving = true;
             animState = 'WALK';
           }
@@ -1532,6 +1671,13 @@ export class SectorFpsEngine {
       this.keycardHandle.cardMesh.rotation.y += dt * 1.8;
       this.keycardHandle.cardMesh.position.y = 1.25 + Math.sin(t) * 0.08;
     }
+    for (const r of this.relayNodes) {
+      if (!r.destroyed) {
+        r.handle.coreMesh.rotation.y += dt * 2.2;
+        r.handle.ringMesh.rotation.x += dt * 1.6;
+        r.handle.ringMesh.rotation.y -= dt * 1.1;
+      }
+    }
     for (const pk of this.pickups) {
       if (!pk.collected) {
         pk.handle.crateGroup.rotation.y += dt * 1.4;
@@ -1542,14 +1688,25 @@ export class SectorFpsEngine {
 
   private updateCrosshairHover(): void {
     this.raycaster.setFromCamera(_screenCenter, this.camera);
-    const hits = this.raycaster.intersectObjects(this.enemyHitMeshes, false);
+    const targets =
+      this.relayHitMeshes.length > 0
+        ? [...this.enemyHitMeshes, ...this.relayHitMeshes]
+        : this.enemyHitMeshes;
+    const hits = this.raycaster.intersectObjects(targets, false);
     let aiming = false;
     if (hits.length > 0) {
       const enemy = hits[0].object.userData.enemy as ActiveEnemy | undefined;
+      const relay = hits[0].object.userData.relay as ActiveRelayNode | undefined;
       if (
         enemy &&
         enemy.alive &&
         this.hasLineOfSight(this.playerX, this.playerZ, enemy.x, enemy.z)
+      ) {
+        aiming = true;
+      } else if (
+        relay &&
+        !relay.destroyed &&
+        this.hasLineOfSight(this.playerX, this.playerZ, relay.x, relay.z)
       ) {
         aiming = true;
       }
@@ -1560,17 +1717,17 @@ export class SectorFpsEngine {
   private getObjectiveString(): { text: string; progress: number } {
     const lvl = this.currentLevel;
 
-    if (lvl.keycardPos) {
+    if (lvl.missionType === 'KEYCARD' && lvl.keycardPos) {
       if (this.keycardCollected) {
-        return { text: 'AIRLOCK POWERED — REACH EXTRACTION PORTAL', progress: 1 };
+        return { text: 'AIRLOCK POWERED — REACH EXTRACTION LIFT', progress: 1 };
       }
-      return { text: 'LOCATE SECURITY KEYCARD IN SECTOR BAY', progress: 0 };
+      return { text: 'LOCATE SECURITY KEYCARD TO POWER LIFT', progress: 0 };
     }
 
-    if (lvl.terminalPos) {
+    if (lvl.missionType === 'TERMINAL_HACK' && lvl.terminalPos) {
       const hackDuration = lvl.hackDuration ?? 3.0;
       if (this.hackComplete) {
-        return { text: 'AIRLOCK UNLOCKED — ADVANCE TO NORTH EXIT', progress: 1 };
+        return { text: 'AIRLOCK UNLOCKED — ADVANCE TO EXTRACTION', progress: 1 };
       }
       if (this.hackProgress > 0) {
         const pct = Math.min(100, Math.round((this.hackProgress / hackDuration) * 100));
@@ -1580,8 +1737,33 @@ export class SectorFpsEngine {
         };
       }
       return {
-        text: `HACK CENTRAL OVERRIDE TERMINAL (STAND NEAR ${hackDuration.toFixed(1)}s)`,
+        text: `HACK OVERRIDE TERMINAL (STAND NEAR ${hackDuration.toFixed(1)}s)`,
         progress: 0,
+      };
+    }
+
+    if (lvl.missionType === 'POWER_NODES' && this.relayNodes.length > 0) {
+      const total = this.relayNodes.length;
+      const destroyed = this.relayNodes.filter((n) => n.destroyed).length;
+      if (destroyed >= total) {
+        return { text: 'RELAYS DESTROYED — STEP INTO LIFT PORTAL', progress: 1 };
+      }
+      return {
+        text: `SHOOT RED LOCKDOWN RELAYS (${destroyed}/${total})`,
+        progress: destroyed / total,
+      };
+    }
+
+    if (lvl.missionType === 'HOSTILE_SWEEP') {
+      const total = this.enemies.length;
+      const dead = this.enemies.filter((e) => !e.alive).length;
+      const remaining = total - dead;
+      if (remaining <= 0) {
+        return { text: 'SECTOR PURGED — ADVANCE TO EXIT PORTAL', progress: 1 };
+      }
+      return {
+        text: `ELIMINATE ALL HOSTILES (${remaining} LEFT)`,
+        progress: total > 0 ? dead / total : 0,
       };
     }
 
@@ -1659,6 +1841,7 @@ export class SectorFpsEngine {
     document.removeEventListener('fullscreenchange', this.onResize);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('mouseup', this.onWindowMouseUp);
     window.removeEventListener('blur', this.onWindowBlur);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     document.removeEventListener('mousemove', this.onMouseMove);

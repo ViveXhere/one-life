@@ -410,7 +410,7 @@ function OneBreathApp() {
           muted={muted}
           isFullscreen={isFullscreen}
           storyTriggerId={storyTriggerId}
-          onFire={() => engineRef.current?.fire()}
+          onSetFiring={(active) => engineRef.current?.setFiring(active)}
           onReload={() => engineRef.current?.reload()}
           onCycleWeapon={() => engineRef.current?.cycleWeaponLevel()}
           onPause={handlePause}

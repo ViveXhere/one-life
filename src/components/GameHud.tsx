@@ -20,7 +20,7 @@ interface GameHudProps {
   muted: boolean;
   isFullscreen: boolean;
   storyTriggerId: number;
-  onFire: () => void;
+  onSetFiring: (active: boolean) => void;
   onReload: () => void;
   onCycleWeapon: () => void;
   onPause: () => void;
@@ -38,7 +38,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   muted,
   isFullscreen,
   storyTriggerId,
-  onFire,
+  onSetFiring,
   onReload,
   onCycleWeapon,
   onPause,
@@ -87,12 +87,18 @@ export const GameHud: React.FC<GameHudProps> = ({
   const lookTouchIdRef = useRef<number | null>(null);
   const lookPrevRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
+  const fireTouchIdRef = useRef<number | null>(null);
+  const firePrevRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [fireHeld, setFireHeld] = useState(false);
+
   const onJoyMoveRef = useRef(onJoystickMove);
   const onLookDeltaRef = useRef(onLookDelta);
+  const onSetFiringRef = useRef(onSetFiring);
   onJoyMoveRef.current = onJoystickMove;
   onLookDeltaRef.current = onLookDelta;
+  onSetFiringRef.current = onSetFiring;
 
-  // Global window touch trackers prevent stuck joystick or look drag when finger crosses dividers or leaves viewport
+  // Global window touch trackers prevent stuck joystick, look drag, or fire hold across viewports
   useEffect(() => {
     const resetJoy = () => {
       if (joyTouchIdRef.current !== null) {
@@ -104,6 +110,14 @@ export const GameHud: React.FC<GameHudProps> = ({
 
     const resetLook = () => {
       lookTouchIdRef.current = null;
+    };
+
+    const resetFire = () => {
+      if (fireTouchIdRef.current !== null) {
+        fireTouchIdRef.current = null;
+        setFireHeld(false);
+      }
+      onSetFiringRef.current(false);
     };
 
     const handleWindowTouchMove = (e: TouchEvent) => {
@@ -147,6 +161,24 @@ export const GameHud: React.FC<GameHudProps> = ({
           onLookDeltaRef.current(dx * 0.0052, dy * 0.0044);
         }
       }
+
+      if (fireTouchIdRef.current !== null) {
+        let foundFire: Touch | null = null;
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === fireTouchIdRef.current) {
+            foundFire = e.touches[i];
+            break;
+          }
+        }
+        if (!foundFire) {
+          resetFire();
+        } else {
+          const dx = foundFire.clientX - firePrevRef.current.x;
+          const dy = foundFire.clientY - firePrevRef.current.y;
+          firePrevRef.current = { x: foundFire.clientX, y: foundFire.clientY };
+          onLookDeltaRef.current(dx * 0.0052, dy * 0.0044);
+        }
+      }
     };
 
     const handleWindowTouchEnd = (e: TouchEvent) => {
@@ -175,11 +207,25 @@ export const GameHud: React.FC<GameHudProps> = ({
           resetLook();
         }
       }
+
+      if (fireTouchIdRef.current !== null) {
+        let stillFiring = false;
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === fireTouchIdRef.current) {
+            stillFiring = true;
+            break;
+          }
+        }
+        if (!stillFiring) {
+          resetFire();
+        }
+      }
     };
 
     const handleWindowBlur = () => {
       resetJoy();
       resetLook();
+      resetFire();
     };
 
     window.addEventListener('touchmove', handleWindowTouchMove, { passive: true });
@@ -193,6 +239,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       window.removeEventListener('touchcancel', handleWindowTouchEnd);
       window.removeEventListener('blur', handleWindowBlur);
       onJoyMoveRef.current(0, 0);
+      onSetFiringRef.current(false);
     };
   }, []);
 
@@ -218,6 +265,17 @@ export const GameHud: React.FC<GameHudProps> = ({
     if (!touch) return;
     lookTouchIdRef.current = touch.identifier;
     lookPrevRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleFireTouchStart = (e: React.TouchEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (fireTouchIdRef.current !== null) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    fireTouchIdRef.current = touch.identifier;
+    firePrevRef.current = { x: touch.clientX, y: touch.clientY };
+    setFireHeld(true);
+    onSetFiring(true);
   };
 
   const hpPct = Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100));
@@ -502,9 +560,9 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
       )}
 
-      {/* BOTTOM-RIGHT TACTICAL WEAPON TELEMETRY, GUN LEVEL SWITCHER & ACTION TRIGGERS */}
+      {/* BOTTOM-RIGHT TACTICAL WEAPON TELEMETRY, GUN LEVEL SWITCHER & ERGONOMIC THUMB TRIGGERS */}
       <div
-        className="pointer-events-auto fixed right-2.5 bottom-2.5 z-30 flex flex-col items-end gap-1.5 sm:right-5 sm:bottom-5 sm:gap-2"
+        className="pointer-events-auto fixed right-5 bottom-5 z-30 flex flex-col items-end gap-2 sm:right-10 sm:bottom-9 sm:gap-2.5"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom)',
           paddingRight: 'env(safe-area-inset-right)',
@@ -586,8 +644,8 @@ export const GameHud: React.FC<GameHudProps> = ({
           )}
         </button>
 
-        {/* Ergonomic Touch Trigger Cluster */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Ergonomic Thumb-Arc Touch Triggers: RLD left of inset FIRE (Hold & Drag to Aim) */}
+        <div className="flex items-end gap-3 pr-2 pb-1 sm:gap-4 sm:pr-3 sm:pb-2">
           <button
             type="button"
             onTouchStart={(e) => {
@@ -599,7 +657,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               onReload();
             }}
             disabled={hud.isReloading}
-            className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/90 font-mono-tech text-[8px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:h-13 sm:w-13"
+            className="mb-1 flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/90 font-mono-tech text-[8px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:h-13 sm:w-13"
           >
             <RotateCw className={`h-3.5 w-3.5 ${hud.isReloading ? 'animate-spin text-amber-400' : ''}`} />
             <span className="mt-0.5">RLD</span>
@@ -607,18 +665,32 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           <button
             type="button"
-            onTouchStart={(e) => {
+            onTouchStart={handleFireTouchStart}
+            onMouseDown={(e) => {
               e.stopPropagation();
-              onFire();
+              setFireHeld(true);
+              onSetFiring(true);
             }}
-            onClick={(e) => {
+            onMouseUp={(e) => {
               e.stopPropagation();
-              onFire();
+              setFireHeld(false);
+              onSetFiring(false);
             }}
-            className="flex h-15 w-15 flex-col items-center justify-center rounded-full border-2 border-red-400 bg-red-600/90 font-mono-tech text-[10px] font-extrabold tracking-widest text-white uppercase shadow-[0_0_20px_rgba(220,38,38,0.45)] active:scale-95 active:bg-red-500 sm:h-18 sm:w-18 sm:text-xs"
+            onMouseLeave={() => {
+              if (fireHeld) {
+                setFireHeld(false);
+                onSetFiring(false);
+              }
+            }}
+            className={`touch-none-canvas flex h-18 w-18 flex-col items-center justify-center rounded-full border-2 font-mono-tech text-[10px] font-extrabold tracking-widest text-white uppercase transition-transform sm:h-20 sm:w-20 sm:text-xs ${
+              fireHeld
+                ? 'scale-95 border-amber-300 bg-red-500 shadow-[0_0_28px_rgba(239,68,68,0.75)]'
+                : 'border-red-400 bg-red-600/90 shadow-[0_0_20px_rgba(220,38,38,0.45)]'
+            }`}
           >
-            <Crosshair className="h-4 w-4 sm:h-5 sm:w-5" />
+            <Crosshair className="h-5 w-5 sm:h-6 sm:w-6" />
             <span className="mt-0.5">FIRE</span>
+            <span className="text-[7px] font-normal tracking-wider text-red-100/80">HOLD·AIM</span>
           </button>
         </div>
       </div>
