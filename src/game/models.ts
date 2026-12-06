@@ -1136,15 +1136,15 @@ export function buildBunkerCeilingArchitecture(
 ): { group: THREE.Group; disposables: { dispose: () => void }[] } {
   const group = new THREE.Group();
   const beamMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1e26,
+    color: 0x7a8596,
     roughness: 0.42,
-    metalness: 0.85,
+    metalness: 0.72,
     envMapIntensity: 1.2,
   });
   const pipeMat = new THREE.MeshStandardMaterial({
-    color: 0x3b4252,
+    color: 0x9aa6b8,
     roughness: 0.28,
-    metalness: 0.9,
+    metalness: 0.82,
     envMapIntensity: 1.35,
   });
 

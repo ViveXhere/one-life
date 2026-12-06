@@ -66,7 +66,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
     const hideTimer = window.setTimeout(() => {
       setBannerVisible(false);
-    }, 8500);
+    }, 4800);
 
     return () => {
       window.clearInterval(typeTimer);
@@ -279,37 +279,37 @@ export const GameHud: React.FC<GameHudProps> = ({
 
       {/* TOP HUD CLUSTER */}
       <div
-        className={`relative z-30 flex items-start justify-between gap-2 px-3 pt-2 sm:px-5 sm:pt-4 ${
-          isAdmin ? 'pl-36 sm:pl-44' : ''
+        className={`relative z-30 flex items-start justify-between gap-2 px-2.5 pt-2 sm:px-4 sm:pt-3 ${
+          isAdmin ? 'pl-20 sm:pl-36' : ''
         }`}
       >
         {/* Top-Left Vitals & Kill Telemetry */}
-        <div className="border-l-2 border-red-500 border-t border-r border-b border-t-white/15 border-r-white/15 border-b-white/15 bg-[#06070b]/92 px-2.5 py-1.5 shadow-lg sm:px-3 sm:py-2">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-1.5">
-              <Heart className={`h-3.5 w-3.5 ${lowHp ? 'text-red-500' : 'text-emerald-400'}`} />
-              <span className="font-mono-tech text-[10px] font-bold tracking-[0.2em] text-zinc-400 uppercase">
-                BIO-VITALS
+        <div className="border-l-2 border-red-500 border-t border-r border-b border-t-white/15 border-r-white/15 border-b-white/15 bg-[#06070b]/88 px-2 py-1 shadow-md sm:px-2.5 sm:py-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1">
+              <Heart className={`h-3 w-3 ${lowHp ? 'text-red-500' : 'text-emerald-400'}`} />
+              <span className="font-mono-tech text-[9px] font-bold tracking-[0.16em] text-zinc-400 uppercase">
+                HP
               </span>
             </div>
             <span
-              className={`font-mono-tech text-sm font-extrabold tabular-nums ${
+              className={`font-mono-tech text-xs font-extrabold tabular-nums sm:text-sm ${
                 lowHp ? 'text-red-400' : 'text-white'
               }`}
             >
               {hud.hp}
-              <span className="ml-0.5 text-[10px] text-zinc-500">/{hud.maxHp}</span>
+              <span className="ml-0.5 text-[9px] text-zinc-500">/{hud.maxHp}</span>
             </span>
           </div>
 
           {/* 10-Segment Tactical HP Bar */}
-          <div className="mt-1.5 grid w-40 grid-cols-10 gap-0.5 sm:w-48">
+          <div className="mt-1 grid w-28 grid-cols-10 gap-0.5 sm:w-36">
             {Array.from({ length: hpSegments }).map((_, i) => {
               const filled = i < activeSegments;
               return (
                 <div
                   key={i}
-                  className={`h-2 transition-colors duration-100 ${
+                  className={`h-1.5 transition-colors duration-100 ${
                     filled
                       ? lowHp
                         ? 'bg-red-500'
@@ -321,56 +321,56 @@ export const GameHud: React.FC<GameHudProps> = ({
             })}
           </div>
 
-          <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-white/10 pt-1 font-mono-tech text-[10px] tracking-wider uppercase">
+          <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/10 pt-0.5 font-mono-tech text-[9px] tracking-wider uppercase">
             <span className="font-bold text-red-400">{hud.chapterTitle}</span>
             <span className="flex items-center gap-1 tabular-nums text-zinc-300">
-              <Skull className="h-3 w-3 text-red-400" />
+              <Skull className="h-2.5 w-2.5 text-red-400" />
               {hud.kills}
             </span>
           </div>
         </div>
 
         {/* Top-Right Utility Cluster */}
-        <div className="pointer-events-auto flex items-center gap-1.5">
+        <div className="pointer-events-auto flex items-center gap-1">
           <button
             type="button"
             onClick={onToggleFullscreen}
             aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
             title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            className="flex h-9 w-9 items-center justify-center border border-white/20 bg-[#06070b]/92 text-zinc-200 hover:border-white sm:h-10 sm:w-10"
+            className="flex h-8 w-8 items-center justify-center border border-white/20 bg-[#06070b]/88 text-zinc-200 hover:border-white sm:h-9 sm:w-9"
           >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
           <button
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-            className="flex h-9 w-9 items-center justify-center border border-white/20 bg-[#06070b]/92 text-zinc-200 hover:border-white sm:h-10 sm:w-10"
+            className="flex h-8 w-8 items-center justify-center border border-white/20 bg-[#06070b]/88 text-zinc-200 hover:border-white sm:h-9 sm:w-9"
           >
-            {muted ? <VolumeX className="h-4 w-4 text-red-400" /> : <Volume2 className="h-4 w-4" />}
+            {muted ? <VolumeX className="h-3.5 w-3.5 text-red-400" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
           <button
             type="button"
             onClick={onPause}
             aria-label="Pause game"
-            className="flex h-9 items-center gap-1.5 border border-white/20 bg-[#06070b]/92 px-2.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-white uppercase hover:border-red-500 sm:h-10 sm:px-3"
+            className="flex h-8 items-center gap-1 border border-white/20 bg-[#06070b]/88 px-2 font-mono-tech text-[10px] font-bold tracking-[0.14em] text-white uppercase hover:border-red-500 sm:h-9 sm:px-2.5"
           >
-            <Pause className="h-3.5 w-3.5" />
+            <Pause className="h-3 w-3" />
             <span className="hidden sm:inline">PAUSE</span>
           </button>
         </div>
       </div>
 
-      {/* Top-Center Tactical Directive & Boss Telemetry */}
-      <div className="relative z-20 mt-2 flex flex-col items-center px-3">
-        <div className="flex items-center gap-2 border border-red-500/40 bg-[#06070b]/90 px-3.5 py-1.5 shadow-md">
-          <Target className="h-3.5 w-3.5 shrink-0 text-red-500" />
-          <p className="font-mono-tech text-[10px] font-bold tracking-[0.16em] text-zinc-100 uppercase sm:text-xs">
+      {/* Top-Center Slim Objective Badge */}
+      <div className="relative z-20 mt-1 flex flex-col items-center px-3">
+        <div className="flex items-center gap-1.5 border border-red-500/40 bg-[#06070b]/84 px-2.5 py-0.5 shadow-sm">
+          <Target className="h-3 w-3 shrink-0 text-red-500" />
+          <p className="font-mono-tech text-[9px] font-bold tracking-[0.14em] text-zinc-100 uppercase sm:text-[10px]">
             {hud.objectiveText}
           </p>
         </div>
         {hud.objectiveProgress > 0 && hud.objectiveProgress < 1 && (
-          <div className="mt-1 h-1.5 w-56 bg-zinc-900">
+          <div className="mt-1 h-1 w-44 bg-zinc-900">
             <div
               className="h-full bg-emerald-400"
               style={{ width: `${Math.round(hud.objectiveProgress * 100)}%` }}
@@ -379,20 +379,20 @@ export const GameHud: React.FC<GameHudProps> = ({
         )}
 
         {hud.eventNotice && (
-          <div className="mt-1.5 border border-emerald-400/60 bg-emerald-950/90 px-3 py-1 font-mono-tech text-[10px] font-bold tracking-[0.18em] text-emerald-300 uppercase shadow-lg">
+          <div className="mt-1 border border-emerald-400/60 bg-emerald-950/90 px-2.5 py-0.5 font-mono-tech text-[9px] font-bold tracking-[0.16em] text-emerald-300 uppercase shadow">
             {hud.eventNotice}
           </div>
         )}
 
         {hud.bossHp !== null && hud.bossMaxHp !== null && (
-          <div className="mt-2 w-full max-w-sm border border-red-500/70 bg-[#0a0406]/94 px-3.5 py-2 shadow-lg">
-            <div className="flex items-center justify-between font-mono-tech text-[10px] font-bold tracking-[0.2em] text-red-400 uppercase">
+          <div className="mt-1.5 w-full max-w-xs border border-red-500/70 bg-[#0a0406]/90 px-3 py-1 shadow-lg">
+            <div className="flex items-center justify-between font-mono-tech text-[9px] font-bold tracking-[0.18em] text-red-400 uppercase">
               <span>{hud.bossName}</span>
               <span className="tabular-nums text-white">
                 {hud.bossHp} / {hud.bossMaxHp}
               </span>
             </div>
-            <div className="mt-1.5 h-2 w-full bg-zinc-900">
+            <div className="mt-1 h-1.5 w-full bg-zinc-900">
               <div
                 className="h-full bg-red-500 transition-all duration-75"
                 style={{ width: `${Math.max(0, (hud.bossHp / hud.bossMaxHp) * 100)}%` }}
@@ -402,13 +402,18 @@ export const GameHud: React.FC<GameHudProps> = ({
         )}
       </div>
 
-      {/* Atmospheric Typewriter Story Dialogue Banner */}
+      {/* Non-intrusive Bottom-Left Story Comms Subtitle (tap to dismiss) */}
       {bannerVisible && (
-        <div className="pointer-events-none fixed top-24 left-1/2 z-30 w-[92%] max-w-xl -translate-x-1/2 border-l-2 border-red-500 border-t border-r border-b border-t-white/10 border-r-white/10 border-b-white/10 bg-[#06070b]/94 px-3.5 py-2 shadow-xl sm:top-32 sm:px-4 sm:py-2.5">
-          <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] font-bold tracking-[0.2em] uppercase">
-            <span className="text-red-500">
-              {CHAPTER_METADATA[hud.chapter as ChapterId].sectorName}
-            </span>
+        <button
+          type="button"
+          onClick={() => setBannerVisible(false)}
+          onTouchStart={(e) => {
+            e.stopPropagation();
+            setBannerVisible(false);
+          }}
+          className="pointer-events-auto fixed bottom-2.5 left-2.5 z-30 max-w-[56vw] border-l-2 border-red-500 border-t border-r border-b border-t-white/10 border-r-white/10 border-b-white/10 bg-[#06070b]/86 px-2.5 py-1.5 text-left shadow-lg sm:bottom-4 sm:left-4 sm:max-w-md"
+        >
+          <div className="flex items-center justify-between gap-2 font-mono-tech text-[9px] font-bold tracking-[0.16em] uppercase">
             <span
               className={
                 CHAPTER_METADATA[hud.chapter as ChapterId].speaker.includes('OMEGA')
@@ -418,12 +423,12 @@ export const GameHud: React.FC<GameHudProps> = ({
             >
               {CHAPTER_METADATA[hud.chapter as ChapterId].speaker}
             </span>
+            <span className="text-[8px] text-zinc-500">TAP TO HIDE</span>
           </div>
-          <p className="mt-1 font-mono-tech text-xs leading-relaxed text-zinc-100">
+          <p className="mt-0.5 line-clamp-2 font-mono-tech text-[10px] leading-snug text-zinc-100 sm:text-[11px]">
             {typedText}
-            <span className="ml-0.5 inline-block h-3 w-1.5 bg-red-500 align-middle" />
           </p>
-        </div>
+        </button>
       )}
 
       {/* Dynamic Center Precision Reticle */}
@@ -487,16 +492,18 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
       ))}
 
-      {/* Subtle Desktop Control Hint */}
-      <div className="pointer-events-none fixed bottom-3 left-4 z-20 hidden border border-white/10 bg-[#06070b]/80 px-2.5 py-1 font-mono-tech text-[10px] tracking-wider text-zinc-400 uppercase md:block">
-        {hud.isDesktopLocked
-          ? 'WASD MOVE · MOUSE AIM · CLICK FIRE · R RELOAD · 1-4 GUN TIER · ESC PAUSE'
-          : 'CLICK VIEWPORT TO LOCK AIM · WASD MOVE · SPACE FIRE · R RELOAD · 1-4 GUN TIER'}
-      </div>
+      {/* Desktop-only Control Hint (hidden on touch/mobile devices) */}
+      {!bannerVisible && (
+        <div className="pointer-events-none fixed bottom-2.5 left-3 z-20 hidden border border-white/10 bg-[#06070b]/75 px-2 py-0.5 font-mono-tech text-[9px] tracking-wider text-zinc-400 uppercase [@media(hover:hover)_and_(pointer:fine)]:block">
+          {hud.isDesktopLocked
+            ? 'WASD · MOUSE · CLICK FIRE · R RELOAD · 1-4 GUN · ESC PAUSE'
+            : 'CLICK TO LOCK AIM · WASD · SPACE FIRE · R RELOAD · 1-4 GUN'}
+        </div>
+      )}
 
       {/* BOTTOM-RIGHT TACTICAL WEAPON TELEMETRY, GUN LEVEL SWITCHER & ACTION TRIGGERS */}
       <div
-        className="pointer-events-auto fixed right-3 bottom-3 z-30 flex flex-col items-end gap-2 sm:right-6 sm:bottom-6 sm:gap-2.5"
+        className="pointer-events-auto fixed right-2.5 bottom-2.5 z-30 flex flex-col items-end gap-1.5 sm:right-5 sm:bottom-5 sm:gap-2"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom)',
           paddingRight: 'env(safe-area-inset-right)',
@@ -513,38 +520,38 @@ export const GameHud: React.FC<GameHudProps> = ({
             e.stopPropagation();
             onCycleWeapon();
           }}
-          className="border-r-2 border-t border-l border-b border-t-white/15 border-l-white/15 border-b-white/15 bg-[#06070b]/92 px-3 py-1.5 text-right shadow-lg sm:px-3.5 sm:py-2"
+          className="border-r-2 border-t border-l border-b border-t-white/15 border-l-white/15 border-b-white/15 bg-[#06070b]/88 px-2.5 py-1 text-right shadow-md sm:px-3 sm:py-1.5"
           style={{ borderRightColor: weaponAccent }}
         >
-          <div className="flex items-center justify-end gap-1.5 font-mono-tech text-[9px] font-bold tracking-[0.18em] uppercase">
-            <Zap className="h-3 w-3" style={{ color: weaponAccent }} />
-            <span style={{ color: weaponAccent }}>LVL {hud.weaponLevel}/4</span>
+          <div className="flex items-center justify-end gap-1 font-mono-tech text-[8px] font-bold tracking-[0.14em] uppercase sm:text-[9px]">
+            <Zap className="h-2.5 w-2.5" style={{ color: weaponAccent }} />
+            <span style={{ color: weaponAccent }}>L{hud.weaponLevel}/4</span>
             <span className="text-zinc-300">
-              {hud.isReloading ? 'CHAMBERING...' : `${hud.weaponName} // ${hud.weaponCaliber}`}
+              {hud.isReloading ? 'RELOADING' : hud.weaponName}
             </span>
           </div>
 
-          <div className="mt-1 flex items-baseline justify-end gap-1.5 font-mono-tech tabular-nums">
+          <div className="mt-0.5 flex items-baseline justify-end gap-1 font-mono-tech tabular-nums">
             <span
-              className={`text-2xl font-extrabold leading-none sm:text-3xl ${
+              className={`text-lg font-extrabold leading-none sm:text-2xl ${
                 lowAmmo ? 'text-red-400' : 'text-white'
               }`}
             >
               {String(hud.ammo).padStart(2, '0')}
             </span>
-            <span className="text-sm font-bold text-zinc-500">
-              / {String(hud.reserveAmmo).padStart(2, '0')}
+            <span className="text-xs font-bold text-zinc-500">
+              /{String(hud.reserveAmmo).padStart(2, '0')}
             </span>
           </div>
 
           {/* Magazine Bullet Pips */}
-          <div className="mt-1.5 flex flex-wrap justify-end gap-0.5 max-w-[168px]">
+          <div className="mt-1 flex max-w-[128px] flex-wrap justify-end gap-0.5">
             {Array.from({ length: hud.maxMag }).map((_, idx) => {
               const active = idx < hud.ammo;
               return (
                 <span
                   key={idx}
-                  className="h-2 w-1"
+                  className="h-1.5 w-1"
                   style={{
                     backgroundColor: active
                       ? lowAmmo
@@ -557,19 +564,19 @@ export const GameHud: React.FC<GameHudProps> = ({
             })}
           </div>
 
-          <div className="mt-1 flex items-center justify-end gap-2 font-mono-tech text-[8px] tracking-widest text-zinc-400 uppercase">
+          <div className="mt-0.5 flex items-center justify-end gap-1.5 font-mono-tech text-[7px] tracking-wider text-zinc-400 uppercase sm:text-[8px]">
             {hud.unlockedWeaponLevel > 1 && (
-              <span className="text-sky-400">TAP TO SWITCH ({hud.weaponLevel}/{hud.unlockedWeaponLevel})</span>
+              <span className="text-sky-400">TAP SWITCH ({hud.weaponLevel}/{hud.unlockedWeaponLevel})</span>
             )}
             {hud.nextWeaponKills !== null ? (
-              <span>NEXT GUN: {hud.nextWeaponKills} KILLS</span>
+              <span>NEXT: {hud.nextWeaponKills}K</span>
             ) : (
-              <span className="text-cyan-400">MAX ARSENAL UNLOCKED</span>
+              <span className="text-cyan-400">MAX TIER</span>
             )}
           </div>
 
           {hud.isReloading && (
-            <div className="mt-1.5 h-1 w-full bg-zinc-800">
+            <div className="mt-1 h-1 w-full bg-zinc-800">
               <div
                 className="h-full bg-amber-400"
                 style={{ width: `${Math.round(hud.reloadProgress * 100)}%` }}
@@ -579,7 +586,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         </button>
 
         {/* Ergonomic Touch Trigger Cluster */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onTouchStart={(e) => {
@@ -591,9 +598,9 @@ export const GameHud: React.FC<GameHudProps> = ({
               onReload();
             }}
             disabled={hud.isReloading}
-            className="flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/94 font-mono-tech text-[9px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:h-14 sm:w-14"
+            className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-white/30 bg-[#090b10]/90 font-mono-tech text-[8px] font-bold tracking-wider text-zinc-200 uppercase shadow-lg active:scale-95 disabled:opacity-45 sm:h-13 sm:w-13"
           >
-            <RotateCw className={`h-4 w-4 ${hud.isReloading ? 'animate-spin text-amber-400' : ''}`} />
+            <RotateCw className={`h-3.5 w-3.5 ${hud.isReloading ? 'animate-spin text-amber-400' : ''}`} />
             <span className="mt-0.5">RLD</span>
           </button>
 
@@ -607,9 +614,9 @@ export const GameHud: React.FC<GameHudProps> = ({
               e.stopPropagation();
               onFire();
             }}
-            className="flex h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-red-400 bg-red-600/90 font-mono-tech text-[11px] font-extrabold tracking-widest text-white uppercase shadow-[0_0_24px_rgba(220,38,38,0.45)] active:scale-95 active:bg-red-500 sm:h-20 sm:w-20 sm:text-xs"
+            className="flex h-15 w-15 flex-col items-center justify-center rounded-full border-2 border-red-400 bg-red-600/90 font-mono-tech text-[10px] font-extrabold tracking-widest text-white uppercase shadow-[0_0_20px_rgba(220,38,38,0.45)] active:scale-95 active:bg-red-500 sm:h-18 sm:w-18 sm:text-xs"
           >
-            <Crosshair className="h-5 w-5 sm:h-6 sm:w-6" />
+            <Crosshair className="h-4 w-4 sm:h-5 sm:w-5" />
             <span className="mt-0.5">FIRE</span>
           </button>
         </div>

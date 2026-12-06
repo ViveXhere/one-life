@@ -45,7 +45,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const currentMaxChapter = playerRecord?.maxChapter ?? 1;
 
   return (
-    <div className="tactical-scroll fixed inset-0 z-30 flex flex-col justify-between gap-2 overflow-y-auto bg-gradient-to-b from-black/75 via-black/35 to-black/92 px-3 py-2.5 sm:p-8">
+    <div className="tactical-scroll fixed inset-0 z-30 flex flex-col justify-between gap-2 overflow-y-auto bg-gradient-to-b from-black/55 via-black/20 to-black/78 px-3 py-2.5 sm:p-8">
       {/* Top Corner Metadata */}
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="font-mono-tech text-[9px] tracking-[0.2em] text-zinc-400 uppercase sm:text-[10px]">

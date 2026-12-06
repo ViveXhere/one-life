@@ -220,7 +220,10 @@ function OneBreathApp() {
     engineRef.current?.setPhase('TITLE');
   };
 
+  const wantedFullscreenRef = useRef(false);
+
   const enterImmersiveFullscreen = useCallback(() => {
+    wantedFullscreenRef.current = true;
     const doc = document as Document & { webkitFullscreenElement?: Element | null };
     if (doc.fullscreenElement || doc.webkitFullscreenElement) return;
     const el = document.documentElement as HTMLElement & {
@@ -253,13 +256,20 @@ function OneBreathApp() {
     const onFsChange = () => {
       setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
     };
+    const onPointerRestore = () => {
+      if (wantedFullscreenRef.current && !doc.fullscreenElement && !doc.webkitFullscreenElement) {
+        enterImmersiveFullscreen();
+      }
+    };
     document.addEventListener('fullscreenchange', onFsChange);
     document.addEventListener('webkitfullscreenchange', onFsChange);
+    window.addEventListener('pointerdown', onPointerRestore, { passive: true });
     return () => {
       document.removeEventListener('fullscreenchange', onFsChange);
       document.removeEventListener('webkitfullscreenchange', onFsChange);
+      window.removeEventListener('pointerdown', onPointerRestore);
     };
-  }, []);
+  }, [enterImmersiveFullscreen]);
 
   const handleToggleFullscreen = useCallback(() => {
     const doc = document as Document & {
@@ -267,6 +277,7 @@ function OneBreathApp() {
       webkitExitFullscreen?: () => Promise<void> | void;
     };
     if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      wantedFullscreenRef.current = false;
       if (doc.exitFullscreen) {
         void doc.exitFullscreen().catch(() => {});
       } else if (doc.webkitExitFullscreen) {

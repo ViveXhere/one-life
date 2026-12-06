@@ -102,7 +102,7 @@ const DEATH_ANIM_DURATION = 0.48;
  */
 function buildBunkerEnvironmentMap(renderer: THREE.WebGLRenderer): THREE.Texture {
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x07080c);
+  envScene.background = new THREE.Color(0x93c5fd);
 
   const disposables: { dispose: () => void }[] = [];
   const addLightPanel = (
@@ -122,16 +122,16 @@ function buildBunkerEnvironmentMap(renderer: THREE.WebGLRenderer): THREE.Texture
     disposables.push(geo, mat);
   };
 
-  // Cool industrial overhead fluorescent strip + warm/crimson emergency accents
-  addLightPanel(10, 2.2, 0xcbd5e1, [0, 6, 0], Math.PI / 2, 0);
-  addLightPanel(8, 1.4, 0x991b1b, [-7, 2.5, 0], 0, Math.PI / 2);
-  addLightPanel(8, 1.4, 0xb45309, [7, 2.5, 0], 0, -Math.PI / 2);
-  addLightPanel(6, 1.8, 0x334155, [0, 2, -7], 0, 0);
-  addLightPanel(12, 12, 0x0f1218, [0, -4, 0], -Math.PI / 2, 0);
+  // Bright daylight sky dome + warm sunlight reflection + concrete ground bounce
+  addLightPanel(14, 14, 0xe0f2fe, [0, 6, 0], Math.PI / 2, 0);
+  addLightPanel(10, 4, 0xfef3c7, [7, 4, 4], 0, -Math.PI / 2);
+  addLightPanel(10, 4, 0xbae6fd, [-7, 3, 0], 0, Math.PI / 2);
+  addLightPanel(10, 4, 0xdbeafe, [0, 3, -7], 0, 0);
+  addLightPanel(14, 14, 0x64748b, [0, -4, 0], -Math.PI / 2, 0);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-  const envTex = pmrem.fromScene(envScene, 0.045).texture;
+  const envTex = pmrem.fromScene(envScene, 0.04).texture;
   pmrem.dispose();
   for (const d of disposables) d.dispose();
   return envTex;
@@ -248,7 +248,7 @@ export class SectorFpsEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.24;
     // Mobile Performance Guardrail: cap pixel ratio at 1.25 (or 1 on software GL)
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.25),
@@ -262,30 +262,34 @@ export class SectorFpsEngine {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x050609);
-    // Subtle atmospheric tactical fog that preserves depth without washing out close detail
-    this.scene.fog = new THREE.FogExp2(0x050609, 0.036);
+    this.scene.background = new THREE.Color(0x8ecae6);
+    // Light crisp daylight atmospheric haze preserving full arena visibility
+    this.scene.fog = new THREE.FogExp2(0xbde0f5, 0.011);
 
-    // Baked bunker PMREM environment map for metallic & glossy PBR reflections
+    // Baked daylight PMREM environment map for metallic & glossy PBR reflections
     this.envMap = buildBunkerEnvironmentMap(this.renderer);
     this.scene.environment = this.envMap;
 
     const aspect =
       (container.clientWidth || window.innerWidth) /
       (container.clientHeight || window.innerHeight);
-    this.camera = new THREE.PerspectiveCamera(72, aspect, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(72, aspect, 0.1, 100);
     this.scene.add(this.camera);
 
-    // Cool-slate tactical hemisphere fill + subtle warm architectural key directional light
-    const hemi = new THREE.HemisphereLight(0x475569, 0x0b0c10, 0.85);
+    // Bright daylight sky hemisphere + crisp sunlight key + cool sky bounce fill
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x64748b, 1.55);
     this.scene.add(hemi);
 
-    const rimDir = new THREE.DirectionalLight(0xe2e8f0, 0.45);
-    rimDir.position.set(8, 16, 10);
-    this.scene.add(rimDir);
+    const sunDir = new THREE.DirectionalLight(0xfffbeb, 2.25);
+    sunDir.position.set(14, 24, 12);
+    this.scene.add(sunDir);
 
-    // Weapon-mounted tactical LED flashlight (screen-left alignment)
-    this.flashlight = new THREE.SpotLight(0xf1f5f9, 9.5, 32, Math.PI / 4.2, 0.65, 1.4);
+    const skyFill = new THREE.DirectionalLight(0xbae6fd, 0.85);
+    skyFill.position.set(-12, 14, -10);
+    this.scene.add(skyFill);
+
+    // Subtle weapon-mounted tactical optic light
+    this.flashlight = new THREE.SpotLight(0xffffff, 2.2, 22, Math.PI / 4, 0.7, 1.4);
     this.flashlight.position.set(-0.18, -0.08, -0.2);
     this.flashlight.target.position.set(0, 0, -12);
     this.camera.add(this.flashlight);
@@ -592,7 +596,7 @@ export class SectorFpsEngine {
     this.clearCurrentLevel();
 
     if (this.scene.fog instanceof THREE.FogExp2) {
-      this.scene.fog.density = this.currentLevel.fogDensity ?? 0.036;
+      this.scene.fog.density = Math.min(this.currentLevel.fogDensity ?? 0.012, 0.013);
     }
 
     this.playerX = this.currentLevel.playerSpawn[0];
@@ -639,7 +643,7 @@ export class SectorFpsEngine {
 
   private buildLevelGeometry(): void {
     const lvl = this.currentLevel;
-    const [wallMat, pillarMat, reactorMat, floorMat, ceilMat] = this.sharedLevelMaterials;
+    const [wallMat, pillarMat, reactorMat, floorMat] = this.sharedLevelMaterials;
 
     const floorGeo = new THREE.PlaneGeometry(lvl.floorWidth, lvl.floorDepth);
     const floor = new THREE.Mesh(floorGeo, floorMat);
@@ -647,11 +651,6 @@ export class SectorFpsEngine {
     floor.position.set(0, 0, -4);
     floor.receiveShadow = true;
     this.levelGroup.add(floor);
-
-    const ceil = new THREE.Mesh(floorGeo, ceilMat);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(0, lvl.ceilingHeight, -4);
-    this.levelGroup.add(ceil);
     this.levelDisposables.push(floorGeo);
 
     // Instanced ceiling beams & coolant pipes
@@ -678,7 +677,7 @@ export class SectorFpsEngine {
     }
 
     for (const lc of lvl.lights) {
-      const pl = new THREE.PointLight(lc.color, lc.intensity * 1.15, lc.distance, 1.4);
+      const pl = new THREE.PointLight(lc.color, lc.intensity * 0.75, lc.distance, 1.4);
       pl.position.set(lc.x, lc.y, lc.z);
       this.levelGroup.add(pl);
 

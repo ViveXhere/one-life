@@ -30,18 +30,19 @@ export const DevPanel: React.FC<DevPanelProps> = ({
   }
 
   return (
-    <div className="pointer-events-auto fixed top-3 left-3 z-40">
+    <div className="pointer-events-auto fixed top-2 left-2.5 z-40 sm:top-3 sm:left-3">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex items-center gap-1.5 border border-amber-400/70 bg-[#0b0c10]/95 px-2.5 py-1.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-amber-300 uppercase hover:border-amber-300 hover:text-white"
+        className="flex items-center gap-1 border border-amber-400/70 bg-[#0b0c10]/92 px-2 py-1 font-mono-tech text-[10px] font-bold tracking-[0.14em] text-amber-300 uppercase hover:border-amber-300 hover:text-white sm:px-2.5 sm:py-1.5 sm:text-[11px]"
       >
-        <Terminal className="h-3.5 w-3.5" />
-        DEV PANEL
+        <Terminal className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+        DEV
+        <span className="hidden sm:inline">PANEL</span>
         {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5" />
+          <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         )}
       </button>
 

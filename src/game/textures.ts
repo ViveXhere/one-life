@@ -56,35 +56,35 @@ function configTex(
 export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
   const aniso = Math.min(4, Math.max(1, maxAnisotropy));
 
-  // 1. Dark Reinforced Concrete Wall (Albedo + Bump + Roughness)
+  // 1. Bright Sunlit Reinforced Concrete Wall (Albedo + Bump + Roughness)
   const [wallC, wCtx] = makeCanvas(512, 512);
   const [wallBumpC, wbCtx] = makeCanvas(512, 512);
   const [wallRoughC, wrCtx] = makeCanvas(512, 512);
 
-  wCtx.fillStyle = '#23262d';
+  wCtx.fillStyle = '#a4adb8';
   wCtx.fillRect(0, 0, 512, 512);
   wbCtx.fillStyle = '#909090';
   wbCtx.fillRect(0, 0, 512, 512);
-  wrCtx.fillStyle = '#dcdcdc';
+  wrCtx.fillStyle = '#d4d4d4';
   wrCtx.fillRect(0, 0, 512, 512);
 
-  // Subtle vertical grime / moisture streaks
+  // Subtle vertical weathering streaks
   for (let i = 0; i < 42; i++) {
     const x = Math.random() * 512;
     const w = 4 + Math.random() * 14;
     const h = 80 + Math.random() * 320;
     const grad = wCtx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, 'rgba(8, 10, 14, 0.34)');
-    grad.addColorStop(1, 'rgba(8, 10, 14, 0)');
+    grad.addColorStop(0, 'rgba(71, 85, 105, 0.22)');
+    grad.addColorStop(1, 'rgba(71, 85, 105, 0)');
     wCtx.fillStyle = grad;
     wCtx.fillRect(x, 0, w, h);
 
-    wrCtx.fillStyle = 'rgba(130, 130, 130, 0.25)'; // damp patches slightly glossier
+    wrCtx.fillStyle = 'rgba(130, 130, 130, 0.22)';
     wrCtx.fillRect(x, 0, w, h * 0.6);
   }
 
   // Formwork panel seams (beveled recessed lines in albedo + bump)
-  wCtx.strokeStyle = '#111318';
+  wCtx.strokeStyle = '#647080';
   wCtx.lineWidth = 4;
   wbCtx.strokeStyle = '#202020';
   wbCtx.lineWidth = 5;
@@ -110,11 +110,11 @@ export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
   }
 
   // Tactical crimson & dark slate hazard band
-  wCtx.fillStyle = '#6b141a';
+  wCtx.fillStyle = '#b91c1c';
   wCtx.fillRect(0, 412, 512, 18);
-  wrCtx.fillStyle = '#888888'; // painted stripe has semi-gloss sheen
+  wrCtx.fillStyle = '#888888';
   wrCtx.fillRect(0, 412, 512, 18);
-  wCtx.fillStyle = '#15171d';
+  wCtx.fillStyle = '#334155';
   for (let x = -32; x < 544; x += 48) {
     wCtx.beginPath();
     wCtx.moveTo(x, 412);
@@ -128,7 +128,7 @@ export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
   // Steel formwork tie-rod bolts
   for (let y = 64; y < 512; y += 128) {
     for (let x = 32; x < 512; x += 128) {
-      wCtx.fillStyle = '#0c0d11';
+      wCtx.fillStyle = '#475569';
       wCtx.beginPath();
       wCtx.arc(x, y, 5, 0, Math.PI * 2);
       wCtx.fill();
@@ -147,23 +147,23 @@ export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
   const concreteBump = configTex(wallBumpC, false, aniso);
   const concreteRoughness = configTex(wallRoughC, false, aniso);
 
-  // 2. Industrial Steel-Grate Floor (Albedo + Bump + Roughness + Metalness)
+  // 2. Daylight Galvanized Steel & Concrete Grate Floor
   const [floorC, fCtx] = makeCanvas(512, 512);
   const [floorBumpC, fbCtx] = makeCanvas(512, 512);
   const [floorRoughC, frCtx] = makeCanvas(512, 512);
   const [floorMetalC, fmCtx] = makeCanvas(512, 512);
 
-  fCtx.fillStyle = '#171920';
+  fCtx.fillStyle = '#6d7785';
   fCtx.fillRect(0, 0, 512, 512);
   fbCtx.fillStyle = '#707070';
   fbCtx.fillRect(0, 0, 512, 512);
   frCtx.fillStyle = '#a0a0a0';
   frCtx.fillRect(0, 0, 512, 512);
-  fmCtx.fillStyle = '#7a7a7a';
+  fmCtx.fillStyle = '#6e6e6e';
   fmCtx.fillRect(0, 0, 512, 512);
 
   // Steel floor plate seams
-  fCtx.strokeStyle = '#090a0d';
+  fCtx.strokeStyle = '#3f4754';
   fCtx.lineWidth = 5;
   fbCtx.strokeStyle = '#1a1a1a';
   fbCtx.lineWidth = 6;
@@ -190,18 +190,18 @@ export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
   // Raised diamond tread & grate inserts per tile
   for (let ty = 0; ty < 512; ty += 128) {
     for (let tx = 0; tx < 512; tx += 128) {
-      fCtx.strokeStyle = '#2a2f3a';
+      fCtx.strokeStyle = '#9aa5b4';
       fCtx.lineWidth = 2;
       fCtx.strokeRect(tx + 12, ty + 12, 104, 104);
 
-      fmCtx.fillStyle = '#d0d0d0';
+      fmCtx.fillStyle = '#c0c0c0';
       fmCtx.fillRect(tx + 14, ty + 14, 100, 100);
-      frCtx.fillStyle = '#5c5c5c'; // polished worn steel grate ribs
+      frCtx.fillStyle = '#626262';
       frCtx.fillRect(tx + 14, ty + 14, 100, 100);
 
       for (let gx = tx + 24; gx < tx + 110; gx += 16) {
         for (let gy = ty + 24; gy < ty + 110; gy += 16) {
-          fCtx.fillStyle = '#0c0d11';
+          fCtx.fillStyle = '#47505e';
           fCtx.fillRect(gx, gy, 8, 8);
           fbCtx.fillStyle = '#d8d8d8';
           fbCtx.fillRect(gx - 2, gy - 2, 4, 4);
@@ -218,12 +218,12 @@ export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
   const floorRoughness = configTex(floorRoughC, false, aniso, 14, 14);
   const floorMetalness = configTex(floorMetalC, false, aniso, 14, 14);
 
-  // 3. Brushed Gunmetal Armor Pillar (Albedo + Bump + Roughness)
+  // 3. Brushed Daylight Steel Armor Pillar (Albedo + Bump + Roughness)
   const [metalC, mCtx] = makeCanvas(256, 256);
   const [metalBumpC, mbCtx] = makeCanvas(256, 256);
   const [metalRoughC, mrCtx] = makeCanvas(256, 256);
 
-  mCtx.fillStyle = '#2b303c';
+  mCtx.fillStyle = '#8b95a5';
   mCtx.fillRect(0, 0, 256, 256);
   mbCtx.fillStyle = '#888888';
   mbCtx.fillRect(0, 0, 256, 256);
@@ -232,12 +232,12 @@ export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
 
   // Horizontal brushed steel grain
   for (let y = 0; y < 256; y += 2) {
-    const shade = 38 + ((Math.random() * 16) | 0);
+    const shade = 128 + ((Math.random() * 24) | 0);
     mCtx.fillStyle = `rgba(${shade}, ${shade + 4}, ${shade + 10}, 0.25)`;
     mCtx.fillRect(0, y, 256, 1);
   }
 
-  mCtx.strokeStyle = '#14171f';
+  mCtx.strokeStyle = '#525b68';
   mCtx.lineWidth = 4;
   mCtx.strokeRect(8, 8, 240, 240);
   mbCtx.strokeStyle = '#2c2c2c';
@@ -245,7 +245,7 @@ export function createBunkerTextures(maxAnisotropy: number): BunkerTextureSet {
   mbCtx.strokeRect(8, 8, 240, 240);
 
   // Crimson sector warning stripe
-  mCtx.fillStyle = '#991b1b';
+  mCtx.fillStyle = '#dc2626';
   mCtx.fillRect(14, 198, 228, 16);
   mrCtx.fillStyle = '#484848';
   mrCtx.fillRect(14, 198, 228, 16);
