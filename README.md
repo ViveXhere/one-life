@@ -40,8 +40,8 @@ git push -u origin main
 ```
 
 ### 2. Enable GitHub Pages
-1. Open your repository on GitHub and go to **Settings → Pages**.
-2. Under **Build and deployment → Source**, select **GitHub Actions**.
+1. Make sure your repository is **Public** (GitHub Free does not support GitHub Pages on Private repositories — change via **Settings → Danger Zone → Change repository visibility**).
+2. Open **Settings → Pages** and under **Build and deployment → Source**, select **GitHub Actions** (the workflow also sets `enablement: true` automatically).
 3. Wait ~1–2 minutes for the **Deploy ONE BREATH to GitHub Pages** workflow to finish under the **Actions** tab.
 4. Your live game URL will appear as:
    `https://<YOUR_USERNAME>.github.io/<YOUR_REPO>/`
