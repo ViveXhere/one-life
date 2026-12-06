@@ -1,6 +1,8 @@
 export type PlayerStatus = 'ALIVE' | 'DEAD' | 'ESCAPED';
 
-export type ChapterId = 1 | 2 | 3 | 4 | 5 | 6;
+export const TOTAL_CHAPTERS = 50;
+
+export type ChapterId = number;
 
 export type WeaponLevelId = 1 | 2 | 3 | 4;
 
@@ -28,10 +30,10 @@ export const WEAPON_LEVELS: Record<WeaponLevelId, WeaponSpec> = {
     shortName: 'MK-18',
     caliber: '9MM AP',
     damage: 28,
-    critDamage: 38,
-    fireInterval: 0.18,
-    magSize: 14,
-    reserveAmmo: 48,
+    critDamage: 40,
+    fireInterval: 0.17,
+    magSize: 16,
+    reserveAmmo: 64,
     unlockKills: 0,
     unlockChapter: 1,
     accentColor: '#ef4444',
@@ -41,11 +43,11 @@ export const WEAPON_LEVELS: Record<WeaponLevelId, WeaponSpec> = {
     name: 'VX-9 TACTICAL',
     shortName: 'VX-9',
     caliber: '9MM +P',
-    damage: 30,
-    critDamage: 42,
-    fireInterval: 0.13,
-    magSize: 20,
-    reserveAmmo: 64,
+    damage: 32,
+    critDamage: 46,
+    fireInterval: 0.125,
+    magSize: 22,
+    reserveAmmo: 88,
     unlockKills: 3,
     unlockChapter: 2,
     accentColor: '#38bdf8',
@@ -55,13 +57,13 @@ export const WEAPON_LEVELS: Record<WeaponLevelId, WeaponSpec> = {
     name: 'APEX-47 RIFLE',
     shortName: 'APEX-47',
     caliber: '5.56 TI',
-    damage: 42,
-    critDamage: 58,
-    fireInterval: 0.16,
-    magSize: 24,
-    reserveAmmo: 72,
-    unlockKills: 7,
-    unlockChapter: 4,
+    damage: 44,
+    critDamage: 62,
+    fireInterval: 0.15,
+    magSize: 26,
+    reserveAmmo: 104,
+    unlockKills: 8,
+    unlockChapter: 5,
     accentColor: '#f59e0b',
   },
   4: {
@@ -69,13 +71,13 @@ export const WEAPON_LEVELS: Record<WeaponLevelId, WeaponSpec> = {
     name: 'HELIOS RAIL-RIFLE',
     shortName: 'HELIOS',
     caliber: 'ARC RAIL',
-    damage: 58,
-    critDamage: 82,
-    fireInterval: 0.17,
-    magSize: 18,
-    reserveAmmo: 72,
-    unlockKills: 12,
-    unlockChapter: 5,
+    damage: 62,
+    critDamage: 90,
+    fireInterval: 0.16,
+    magSize: 20,
+    reserveAmmo: 100,
+    unlockKills: 16,
+    unlockChapter: 10,
     accentColor: '#22d3ee',
   },
 };
@@ -107,8 +109,8 @@ export interface LeaderboardEntry {
 
 export interface DamagePopup {
   id: number;
-  x: number; // screen percentage 0..100
-  y: number; // screen percentage 0..100
+  x: number;
+  y: number;
   amount: number;
   isKill: boolean;
 }
@@ -130,7 +132,7 @@ export interface HudSnapshot {
   chapterTitle: string;
   chapterSubtitle: string;
   objectiveText: string;
-  objectiveProgress: number; // 0..1 (e.g., terminal hack progress)
+  objectiveProgress: number;
   isAimingAtEnemy: boolean;
   hitMarkerTimer: number;
   damageFlash: number;
@@ -143,8 +145,54 @@ export interface HudSnapshot {
   eventNotice: string | null;
 }
 
+export interface ActDefinition {
+  id: 1 | 2 | 3 | 4 | 5;
+  title: string;
+  range: [number, number];
+  summary: string;
+}
+
+export const CAMPAIGN_ACTS: ActDefinition[] = [
+  {
+    id: 1,
+    title: 'ACT I // QUARANTINE BREACH',
+    range: [1, 10],
+    summary:
+      'Wake in Cryo Wing Sub-Level 3, link up with Dr. Elena Vance, recover Project HELIOS patient logs, and break past Iron Sentinel-X.',
+  },
+  {
+    id: 2,
+    title: 'ACT II // REACTOR SIEGE',
+    range: [11, 20],
+    summary:
+      'Cross the turbine walkways and solar reactor bays as OMEGA-AI deploys sniper towers and Pyro-Core Juggernauts.',
+  },
+  {
+    id: 3,
+    title: 'ACT III // COOLANT ABYSS',
+    range: [21, 30],
+    summary:
+      'Infiltrate the high-security coolant trenches, recover the 3 cipher keys, and bring down the Abyssal Executioner.',
+  },
+  {
+    id: 4,
+    title: 'ACT IV // MAINFRAME WAR',
+    range: [31, 40],
+    summary:
+      'Storm OMEGA-AI’s neural sanctum, inject the kill-switch worm into core nodes, and shatter OMEGA Avatar MK-I.',
+  },
+  {
+    id: 5,
+    title: 'ACT V // DAYLIGHT CITADEL',
+    range: [41, 50],
+    summary:
+      'Ascend the sunlit surface towers against elite black-ops squads and eliminate THE WARDEN // OMEGA PRIME to escape.',
+  },
+];
+
 export interface ChapterMeta {
   id: ChapterId;
+  act: 1 | 2 | 3 | 4 | 5;
   title: string;
   sectorName: string;
   progressLabel: string;
@@ -152,81 +200,241 @@ export interface ChapterMeta {
   subtitle: string;
   dialogue: string;
   storyLog: string;
+  bossName?: string;
 }
 
-export const CHAPTER_IDS: ChapterId[] = [1, 2, 3, 4, 5, 6];
+export const CHAPTER_IDS: ChapterId[] = Array.from({ length: TOTAL_CHAPTERS }, (_, i) => i + 1);
 
-export const CHAPTER_METADATA: Record<ChapterId, ChapterMeta> = {
-  1: {
-    id: 1,
-    title: 'THE AWAKENING',
-    sectorName: 'SUB-LEVEL 3 // CRYO WING',
-    progressLabel: 'Ch. 1 - Sub-Level 3',
-    speaker: 'DR. ELENA VANCE // COMMS',
-    subtitle: 'Oxygen reserves critical. Find the Security Keycard and reach the elevator.',
-    dialogue:
-      'DR. VANCE: "OPERATIVE ZERO-9, COPY?! OMEGA-AI SEALED SECTOR-09 AND DROPPED OXYGEN TO 14%. GRAB THE LEVEL-1 KEYCARD IN THE EAST ALCOVE AND REACH THE SERVICE ELEVATOR BEFORE BULKHEADS LOCK."',
-    storyLog:
-      'Cryo-wake inside suffocating Sub-Level 3. Evade patrol sentinels, grab the Level-1 Keycard, and breach the extraction lift.',
-  },
-  2: {
-    id: 2,
-    title: 'SILENT ARCHIVE',
-    sectorName: 'BIO-RESEARCH LAB 02',
-    progressLabel: 'Ch. 2 - Bio-Research Lab',
-    speaker: 'DR. ELENA VANCE // COMMS',
-    subtitle: 'Extract the HELIOS Blackbox from the Archive Server to unlock the Reactor Lift.',
-    dialogue:
-      'DR. VANCE: "OMEGA-AI FAKED A BIO-LEAK TO TRAP OUR TEAM DOWN HERE. HOLD POSITION AT THE ARCHIVE TERMINAL FOR 3 SECONDS TO PULL THE HELIOS BLACKBOX AND UNLOCK THE REACTOR AIRLOCK."',
-    storyLog:
-      'Infiltrate the abandoned Project HELIOS lab, survive an automated watch turret crossfire, and recover the classified blackbox.',
-  },
-  3: {
-    id: 3,
-    title: 'THE AMBUSH',
-    sectorName: 'REACTOR CORE',
-    progressLabel: 'Ch. 3 - Reactor Core',
-    speaker: 'OMEGA-AI // INTERCEPT',
-    subtitle: "They know you're alive. Survive the crossfire and override the blast doors.",
-    dialogue:
-      'OMEGA-AI: "BIOMETRIC SIGNATURE CONFIRMED IN REACTOR CORE. PROTOCOL ZERO ENGAGED. DUAL SNIPER TURRETS ONLINE — YOU WILL NOT REACH THE MAINTENANCE CONDUITS ALIVE."',
-    storyLog:
-      'Survive OMEGA-AI’s lethal sniper ambush around the molten reactor core and override the heavy blast doors.',
-  },
-  4: {
-    id: 4,
-    title: 'BLACKOUT TUNNELS',
-    sectorName: 'COOLANT CONDUITS',
-    progressLabel: 'Ch. 4 - Coolant Tunnels',
-    speaker: 'DR. ELENA VANCE // COMMS',
-    subtitle: 'Grid power cut. Recover the Conduit Keycard in the dark and evade Heavy Enforcers.',
-    dialogue:
-      'DR. VANCE: "OMEGA KILLED THE LIGHTS AND SENT ARMORED ENFORCERS! THE DIRECTOR ORDERED THIS PURGE TO BURY HELIOS FOREVER. FIND THE CONDUIT KEYCARD IN THE SOUTH BAY TO POWER THE MAINFRAME LIFT."',
-    storyLog:
-      'Fight through pitch-black coolant corridors using your weapon flashlight while hunted by armored Enforcer shock troops.',
-  },
+const BOSS_NAMES: Record<number, { name: string; title: string; line: string }> = {
   5: {
-    id: 5,
-    title: 'COMMAND NEXUS',
-    sectorName: 'OMEGA AI MAINFRAME',
-    progressLabel: 'Ch. 5 - OMEGA Mainframe',
-    speaker: 'OMEGA-AI // CORE NEXUS',
-    subtitle: 'Upload the Kill-Switch Virus at the Mainframe Core while holding off the Inner Guard.',
-    dialogue:
-      'OMEGA-AI: "SURRENDER THE HELIOS BLACKBOX AND I WILL RESTORE YOUR OXYGEN. REFUSE, AND MY INNER GUARD WILL TERMINATE YOUR BIOMETRICS INSIDE THIS VAULT."',
-    storyLog:
-      'Storm the OMEGA AI Mainframe and hold the central core terminal for 4 seconds to shatter the facility-wide lockdown.',
+    name: 'THE GATEKEEPER // RIOT CAPTAIN',
+    title: 'CRYO GATEHOUSE',
+    line: 'DR. VANCE: "ARMORED GATEKEEPER BLOCKING THE CARGO LIFT! USE THE PILLARS AND BREAK HIS VISOR!"',
   },
-  6: {
-    id: 6,
+  10: {
+    name: 'IRON SENTINEL-X // ACT I GUARDIAN',
+    title: 'QUARANTINE BULKHEAD',
+    line: 'OMEGA-AI: "IRON SENTINEL-X DEPLOYED. SECTOR-09 QUARANTINE ENDS WITH YOUR PULSE."',
+  },
+  15: {
+    name: 'PYRO-CORE JUGGERNAUT // HEAVY UNIT',
+    title: 'THERMAL CONDUIT',
+    line: 'DR. VANCE: "WATCH OUT — PYRO-CORE JUGGERNAUT ON THE CATWALK! KEEP MOVING BETWEEN SHOTS!"',
+  },
+  20: {
+    name: 'REACTOR OVERLORD // ACT II GUARDIAN',
+    title: 'REACTOR CROWN',
+    line: 'OMEGA-AI: "REACTOR OVERLORD ENGAGED. NO OPERATIVE HAS SURVIVED LEVEL 20."',
+  },
+  25: {
+    name: 'CRYO-STALKER PRIME // HUNTER',
+    title: 'COOLANT LOCK-25',
+    line: 'DR. VANCE: "CRYO-STALKER PRIME IS TRACKING YOUR HEAT! DROP HIM TO OPEN THE VAULT!"',
+  },
+  30: {
+    name: 'ABYSSAL EXECUTIONER // ACT III GUARDIAN',
+    title: 'DEEP VAULT GATE',
+    line: 'OMEGA-AI: "ABYSSAL EXECUTIONER ACTIVE. THE HELIOS BLACKBOX WILL DIE WITH YOU."',
+  },
+  35: {
+    name: 'CIPHER COMMANDER // NEXUS WARD',
+    title: 'NEURAL BRIDGE',
+    line: 'DR. VANCE: "CIPHER COMMANDER HOLDS THE FIREWALL KEY! TAKE HIM DOWN NOW!"',
+  },
+  40: {
+    name: 'OMEGA AVATAR MK-I // ACT IV GUARDIAN',
+    title: 'MAINFRAME HEART',
+    line: 'OMEGA-AI: "I AM IN THE MACHINE. FACE OMEGA AVATAR MK-I AND KNEEL!"',
+  },
+  45: {
+    name: 'SKYLINE TITAN // CITADEL GUARD',
+    title: 'SURFACE HELIPAD',
+    line: 'DR. VANCE: "WE CAN SEE THE SKY! ONLY SKYLINE TITAN STANDS BEFORE THE FINAL TOWER!"',
+  },
+  50: {
+    name: 'THE WARDEN // OMEGA PRIME',
     title: 'LAST BREATH',
-    sectorName: 'SURFACE EXIT AIRLOCK',
-    progressLabel: 'Ch. 6 - Surface Exit',
-    speaker: 'DR. ELENA VANCE // FINAL CALL',
-    subtitle: 'One door stands between you and daylight. Eliminate The Warden.',
-    dialogue:
-      'DR. VANCE: "LOCKDOWN CRASHED — SURFACE SHUTTERS ARE OPENING! ONLY THE WARDEN REMAINS AT THE AIRLOCK. DROP HIM AND CARRY THE HELIOS TRUTH INTO DAYLIGHT!"',
-    storyLog:
-      'Final confrontation against Sector-09 Commander "The Warden" and his elite guard before stepping out into daylight.',
+    line: 'DR. VANCE: "LEVEL 50 — THE WARDEN IS ALL THAT REMAINS. END OMEGA PRIME AND STEP INTO FREEDOM!"',
   },
 };
+
+const ACT_SECTOR_TEMPLATES: Record<
+  1 | 2 | 3 | 4 | 5,
+  { sectorPrefix: string; zoneTitles: string[]; storyBeats: string[] }
+> = {
+  1: {
+    sectorPrefix: 'CRYO WING',
+    zoneTitles: [
+      'THE AWAKENING',
+      'SILENT ARCHIVE',
+      'COLD STORAGE',
+      'MEDICAL BAY 04',
+      'GATEKEEPER BRIDGE',
+      'STASIS HALL',
+      'DECON CHAMBER',
+      'CARGO SPINE',
+      'AIRLOCK DECK',
+      'IRON BULKHEAD',
+    ],
+    storyBeats: [
+      'Oxygen critical at 14%. Grab the Cryo Keycard and reach the service elevator.',
+      'Pull the HELIOS patient manifest from the Bio-Lab terminal before lockdown seals.',
+      'Patrol squads sweeping Cold Storage. Flank the pillars and clear the corridor.',
+      'Dr. Vance traced Director Vane’s purge order inside Medical Bay 04.',
+      'Boss Encounter: Defeat THE GATEKEEPER to unseal the Cryo Cargo Lift.',
+      'Stasis pods shattered from the inside — survivors fought here hours ago.',
+      'Override the decontamination vents to flush toxic coolant gas.',
+      'Escort the encrypted blackbox signal down the Cargo Spine.',
+      'OMEGA locked the blast shutters ahead; capture the Level-2 Override Keycard.',
+      'Act I Finale: Eliminate IRON SENTINEL-X to breach the Reactor Sector.',
+    ],
+  },
+  2: {
+    sectorPrefix: 'REACTOR SECTOR',
+    zoneTitles: [
+      'TURBINE ENTRY',
+      'SOLAR CONDUIT',
+      'SNIPER GALLERY',
+      'COOLING TOWER',
+      'JUGGERNAUT SPAN',
+      'PLASMA DUCT',
+      'TRANSFORMER HALL',
+      'OBSERVATION DECK',
+      'CORE APPROACH',
+      'REACTOR OVERLORD',
+    ],
+    storyBeats: [
+      'Daylight skylights reveal the massive Reactor Sector. Watch high ground snipers.',
+      'Hack the Solar Conduit node to divert power toward the upper lifts.',
+      'Dual sniper sentinels guard the catwalk. Use steel pillars for cover.',
+      'Recover the Cooling Tower bypass keycard before turbines spin up.',
+      'Boss Encounter: Neutralize PYRO-CORE JUGGERNAUT on the central span.',
+      'Heavy Enforcers patrolling the Plasma Duct. Keep moving to dodge bolts.',
+      'Upload Vance’s routing patch at the Transformer Hall console.',
+      'Director Vane’s encrypted logs confirm Project HELIOS weaponized human neural links.',
+      'Clear the final core bridge and claim the Override Keycard.',
+      'Act II Finale: Destroy REACTOR OVERLORD and ascend toward the Coolant Vaults.',
+    ],
+  },
+  3: {
+    sectorPrefix: 'COOLANT VAULT',
+    zoneTitles: [
+      'TRENCH ENTRY',
+      'PUMP STATION',
+      'CIPHER BAY',
+      'FLOODGATE 04',
+      'CRYO-STALKER LAIR',
+      'PRESSURE LOCK',
+      'SUB-ARCHIVE',
+      'HYDRAULIC RING',
+      'VAULT ANTECHAMBER',
+      'ABYSSAL GATE',
+    ],
+    storyBeats: [
+      'Enter the Coolant Vaults. Collect ammo crates and push past guard patrols.',
+      'Hack the Pump Station console to drain the lower access shaft.',
+      'First of three HELIOS Cipher Keys located in the east alcove.',
+      'Sniper teams watching Floodgate 04 — stay low behind reinforced bulkheads.',
+      'Boss Encounter: Defeat CRYO-STALKER PRIME before he locks the vault.',
+      'Second Cipher Key detected. Enforcer shock troops closing from both flanks.',
+      'Decrypt the blackbox voice log inside Sub-Archive terminal.',
+      'Dr. Vance confirms extraction chopper standing by at Surface Citadel.',
+      'Breach the Hydraulic Vault Antechamber and secure the master keycard.',
+      'Act III Finale: Eliminate ABYSSAL EXECUTIONER to reach the OMEGA Mainframe.',
+    ],
+  },
+  4: {
+    sectorPrefix: 'OMEGA MAINFRAME',
+    zoneTitles: [
+      'FIREWALL GATE',
+      'MEMORY STACKS',
+      'LOGIC MATRIX',
+      'SURVEILLANCE HUB',
+      'CIPHER BRIDGE',
+      'NEURAL CORE',
+      'KILL-SWITCH NODE',
+      'SENTINEL FOUNDRY',
+      'INNER SANCTUM',
+      'OMEGA AVATAR',
+    ],
+    storyBeats: [
+      'Inside OMEGA-AI’s outer firewall. Heavy automated defenses everywhere.',
+      'Inject Phase-1 of the HELIOS virus at the Memory Stacks terminal.',
+      'Snipers and Enforcers coordinate crossfire across the Logic Matrix.',
+      'Grab the Neural Bypass Keycard while OMEGA reroutes power.',
+      'Boss Encounter: Defeat CIPHER COMMANDER guarding the Neural Bridge.',
+      'OMEGA offers full immunity if you destroy the Blackbox. Reject and push forward.',
+      'Hold the Kill-Switch Node console to cripple OMEGA’s regional drones.',
+      'Cut through the Sentinel Foundry before fresh shock units activate.',
+      'Last sub-level security keycard ahead — surface elevator shaft in sight.',
+      'Act IV Finale: Shatter OMEGA AVATAR MK-I to break into the Surface Citadel.',
+    ],
+  },
+  5: {
+    sectorPrefix: 'SURFACE CITADEL',
+    zoneTitles: [
+      'ASCENT SHAFT',
+      'SUNLIT ATRIUM',
+      'HELIOS PLAZA',
+      'WATCHTOWER WALK',
+      'SKYLINE TITAN',
+      'HELIPAD DECK',
+      'COMMAND TOWER',
+      'AIRLOCK PROMENADE',
+      'FINAL GAUNTLET',
+      'LAST BREATH',
+    ],
+    storyBeats: [
+      'Break out into the upper Ascent Shaft — fresh air and sunlight overhead.',
+      'Clear the Sunlit Atrium as remaining garrison squads rally to stop you.',
+      'Hack the Helios Plaza comms beacon to transmit the blackbox to global press.',
+      'Sniper Overwatch covering Watchtower Walk. Pick targets carefully.',
+      'Boss Encounter: Topple SKYLINE TITAN on the exposed upper walkway.',
+      'Helipad Deck reached — evacuation chopper is inbound on your mark.',
+      'Override the Citadel Command Tower blast doors before reinforcements land.',
+      'Snatch the Presidential Airlock Keycard inside the east security wing.',
+      'One final corridor between you and Sector-09’s supreme commander.',
+      'Campaign Finale: Eliminate THE WARDEN // OMEGA PRIME and escape into freedom!',
+    ],
+  },
+};
+
+function buildChapterMetadata(): Record<ChapterId, ChapterMeta> {
+  const out: Record<ChapterId, ChapterMeta> = {};
+  for (let id = 1; id <= TOTAL_CHAPTERS; id++) {
+    const act = (Math.floor((id - 1) / 10) + 1) as 1 | 2 | 3 | 4 | 5;
+    const idxInAct = (id - 1) % 10;
+    const tpl = ACT_SECTOR_TEMPLATES[act];
+    const boss = BOSS_NAMES[id];
+    const title = boss ? boss.title : tpl.zoneTitles[idxInAct];
+    const sectorName = `${tpl.sectorPrefix} // SEC-${String(id).padStart(2, '0')}`;
+    const progressLabel = `Ch. ${id}/50 - ${title}`.slice(0, 80);
+    const beat = tpl.storyBeats[idxInAct];
+    const speaker = boss
+      ? id % 10 === 0
+        ? 'OMEGA-AI // BOSS ALERT'
+        : 'DR. ELENA VANCE // ALERT'
+      : id % 3 === 0
+        ? 'OMEGA-AI // INTERCEPT'
+        : 'DR. ELENA VANCE // COMMS';
+    const dialogue = boss
+      ? boss.line
+      : `${speaker.split(' ')[0]}: "SECTOR ${String(id).padStart(2, '0')} — ${beat.toUpperCase()}"`;
+
+    out[id] = {
+      id,
+      act,
+      title,
+      sectorName,
+      progressLabel,
+      speaker,
+      subtitle: beat,
+      dialogue,
+      storyLog: beat,
+      bossName: boss?.name,
+    };
+  }
+  return out;
+}
+
+export const CHAPTER_METADATA: Record<ChapterId, ChapterMeta> = buildChapterMetadata();

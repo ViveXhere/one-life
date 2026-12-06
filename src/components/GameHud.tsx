@@ -402,7 +402,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         )}
       </div>
 
-      {/* Non-intrusive Bottom-Left Story Comms Subtitle (tap to dismiss) */}
+      {/* Centered Bottom Story Comms Subtitle (clear of left joystick & right triggers) */}
       {bannerVisible && (
         <button
           type="button"
@@ -411,9 +411,10 @@ export const GameHud: React.FC<GameHudProps> = ({
             e.stopPropagation();
             setBannerVisible(false);
           }}
-          className="pointer-events-auto fixed bottom-2.5 left-2.5 z-30 max-w-[56vw] border-l-2 border-red-500 border-t border-r border-b border-t-white/10 border-r-white/10 border-b-white/10 bg-[#06070b]/86 px-2.5 py-1.5 text-left shadow-lg sm:bottom-4 sm:left-4 sm:max-w-md"
+          style={{ bottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
+          className="pointer-events-auto fixed left-1/2 z-30 w-[50vw] max-w-sm -translate-x-1/2 border-l-2 border-red-500 border-t border-r border-b border-t-white/10 border-r-white/10 border-b-white/10 bg-[#06070b]/86 px-2.5 py-1.5 text-center shadow-lg sm:bottom-4 sm:w-auto sm:max-w-md"
         >
-          <div className="flex items-center justify-between gap-2 font-mono-tech text-[9px] font-bold tracking-[0.16em] uppercase">
+          <div className="flex items-center justify-between gap-2 font-mono-tech text-[9px] font-bold tracking-[0.14em] uppercase">
             <span
               className={
                 CHAPTER_METADATA[hud.chapter as ChapterId].speaker.includes('OMEGA')
@@ -423,7 +424,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             >
               {CHAPTER_METADATA[hud.chapter as ChapterId].speaker}
             </span>
-            <span className="text-[8px] text-zinc-500">TAP TO HIDE</span>
+            <span className="shrink-0 text-[8px] text-zinc-500">TAP HIDE</span>
           </div>
           <p className="mt-0.5 line-clamp-2 font-mono-tech text-[10px] leading-snug text-zinc-100 sm:text-[11px]">
             {typedText}

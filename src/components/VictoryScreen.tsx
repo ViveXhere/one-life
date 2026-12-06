@@ -30,7 +30,7 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
 
         <p className="mt-2 font-mono-tech text-xs text-zinc-300">
           OPERATIVE <span className="font-bold text-white">{playerRecord.displayName}</span>{' '}
-          DEFEATED THE WARDEN, EXPOSED PROJECT HELIOS, AND ESCAPED ALL 6 SECTORS ON A SINGLE BREATH.
+          DEFEATED THE WARDEN // OMEGA PRIME, EXPOSED PROJECT HELIOS, AND ESCAPED ALL 50 SECTORS ON A SINGLE BREATH.
         </p>
 
         <div className="mt-6 divide-y divide-zinc-800 border border-zinc-800 bg-[#0b0e0d] text-left font-mono-tech text-xs">

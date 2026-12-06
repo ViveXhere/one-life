@@ -142,7 +142,7 @@ function sanitizeText(input: string | null | undefined, maxLength: number, fallb
 function clampChapter(ch: number): ChapterId {
   const n = Math.floor(Number.isFinite(ch) ? ch : 1);
   if (n <= 1) return 1;
-  if (n >= 6) return 6;
+  if (n >= 50) return 50;
   return n as ChapterId;
 }
 
@@ -433,20 +433,20 @@ export async function lockPlayerEscaped(
   kills: number,
 ): Promise<PlayerRecord> {
   const finalKills = clampKills(Math.max(currentRecord.kills, kills));
-  const finalLabel = 'Ch. 6 - Surface Exit (ESCAPED)';
-  const note = 'Breached Sector-09 Surface Portal with HELIOS Blackbox';
+  const finalLabel = 'Ch. 50 - Surface Citadel (ESCAPED)';
+  const note = 'Defeated OMEGA Prime & Breached Surface Portal with HELIOS Blackbox';
 
   const playerPath = `players/${user.uid}`;
   const playerRef = doc(db, 'players', user.uid);
   const leaderboardRef = doc(db, 'leaderboard', user.uid);
-  const rankScore = computeRankScore(6, 'ESCAPED', finalKills);
+  const rankScore = computeRankScore(50, 'ESCAPED', finalKills);
   const ts = serverTimestamp();
 
   try {
     const batch = writeBatch(db);
     batch.update(playerRef, {
       status: 'ESCAPED',
-      maxChapter: 6,
+      maxChapter: 50,
       progressLabel: finalLabel,
       kills: finalKills,
       deathReason: note,
@@ -456,7 +456,7 @@ export async function lockPlayerEscaped(
       displayName: sanitizeText(currentRecord.displayName, 64, 'OPERATIVE'),
       status: 'ESCAPED',
       statusPriority: 3,
-      maxChapter: 6,
+      maxChapter: 50,
       progressLabel: finalLabel,
       kills: finalKills,
       rankScore,
@@ -471,7 +471,7 @@ export async function lockPlayerEscaped(
   return {
     ...currentRecord,
     status: 'ESCAPED',
-    maxChapter: 6,
+    maxChapter: 50,
     progressLabel: finalLabel,
     kills: finalKills,
     deathReason: note,

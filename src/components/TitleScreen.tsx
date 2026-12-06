@@ -8,11 +8,17 @@ import {
   Minimize2,
   Play,
   ShieldAlert,
+  Skull,
   Trophy,
   X,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { CHAPTER_IDS, CHAPTER_METADATA, PlayerRecord } from '../game/types';
+import {
+  CAMPAIGN_ACTS,
+  CHAPTER_METADATA,
+  PlayerRecord,
+  TOTAL_CHAPTERS,
+} from '../game/types';
 
 interface TitleScreenProps {
   authReady: boolean;
@@ -43,13 +49,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 }) => {
   const [dossierOpen, setDossierOpen] = useState(false);
   const currentMaxChapter = playerRecord?.maxChapter ?? 1;
+  const [selectedAct, setSelectedAct] = useState<1 | 2 | 3 | 4 | 5>(
+    () => (Math.floor((currentMaxChapter - 1) / 10) + 1) as 1 | 2 | 3 | 4 | 5,
+  );
+
+  const activeAct = CAMPAIGN_ACTS.find((a) => a.id === selectedAct) ?? CAMPAIGN_ACTS[0];
+  const actChapterIds = Array.from(
+    { length: activeAct.range[1] - activeAct.range[0] + 1 },
+    (_, i) => activeAct.range[0] + i,
+  );
 
   return (
     <div className="tactical-scroll fixed inset-0 z-30 flex flex-col justify-between gap-2 overflow-y-auto bg-gradient-to-b from-black/55 via-black/20 to-black/78 px-3 py-2.5 sm:p-8">
       {/* Top Corner Metadata */}
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="font-mono-tech text-[9px] tracking-[0.2em] text-zinc-400 uppercase sm:text-[10px]">
-          SECTOR-09 // 6-CHAPTER CAMPAIGN
+          SECTOR-09 // 50-LEVEL CAMPAIGN
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
@@ -132,8 +147,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </svg>
 
         <p className="mt-1.5 max-w-md text-xs leading-snug tracking-wide text-zinc-300 sm:mt-2.5 sm:text-sm">
-          Six subterranean sectors sealed by rogue AI OMEGA. Recover the Project HELIOS blackbox,
-          defeat The Warden, and escape on a single breath.
+          Fifty fortified sectors across 5 Acts sealed by rogue AI OMEGA. Recover the Project
+          HELIOS logs, defeat 10 Sector Bosses, and escape on a single breath.
         </p>
 
         {authError && (
@@ -169,7 +184,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <div className="border border-zinc-700/80 bg-[#08090d]/90 px-3 py-1.5 font-mono-tech text-[11px] text-zinc-300">
                 <div className="truncate font-bold text-white">{playerRecord?.displayName}</div>
                 <div className="text-[10px] text-emerald-400">
-                  STATUS: ALIVE · CHECKPOINT CH. {playerRecord?.maxChapter ?? 1} / 6
+                  STATUS: ALIVE · CHECKPOINT CH. {playerRecord?.maxChapter ?? 1} / {TOTAL_CHAPTERS}
                 </div>
               </div>
               <button
@@ -192,17 +207,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         LEFT THUMB: MOVE · RIGHT DRAG: LOOK · FIRE / RLD BUTTONS · DESKTOP: WASD + MOUSE
       </div>
 
-      {/* 6-Chapter Storyline Dossier Modal */}
+      {/* 50-Level / 5-Act Storyline Dossier Modal */}
       {dossierOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-3 sm:p-6">
-          <div className="flex max-h-[88vh] w-full max-w-2xl flex-col border border-zinc-700/80 bg-[#08090d] shadow-2xl">
+          <div className="flex max-h-[88dvh] w-full max-w-2xl flex-col border border-zinc-700/80 bg-[#08090d] shadow-2xl">
             <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3 sm:px-6">
               <div>
                 <p className="font-mono-tech text-[10px] tracking-[0.24em] text-sky-400 uppercase">
-                  OPERATION HELIOS // CLASSIFIED BRIEFING
+                  OPERATION HELIOS // 5 ACTS · 10 BOSSES
                 </p>
                 <h2 className="mt-0.5 text-xl font-bold tracking-wider text-white uppercase sm:text-2xl">
-                  SECTOR-09 CAMPAIGN STORYLINE (6 CHAPTERS)
+                  SECTOR-09 STORYLINE (50 LEVELS)
                 </h2>
               </div>
               <button
@@ -215,8 +230,36 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </button>
             </div>
 
+            {/* 5-Act Selector Tabs */}
+            <div className="grid grid-cols-5 border-b border-zinc-800 bg-[#0b0d13]">
+              {CAMPAIGN_ACTS.map((act) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  onClick={() => setSelectedAct(act.id)}
+                  className={`border-r border-zinc-800 px-2 py-2 font-mono-tech text-[10px] font-bold tracking-wider uppercase last:border-r-0 ${
+                    selectedAct === act.id
+                      ? 'bg-red-600/25 text-white'
+                      : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                  }`}
+                >
+                  ACT {act.id}
+                  <span className="block text-[8px] font-normal text-zinc-500">
+                    {act.range[0]}-{act.range[1]}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="border-b border-zinc-800/80 bg-[#0d1017] px-4 py-2.5 sm:px-6">
+              <p className="font-mono-tech text-[11px] font-bold tracking-wider text-amber-400 uppercase">
+                {activeAct.title}
+              </p>
+              <p className="mt-0.5 text-xs text-zinc-300">{activeAct.summary}</p>
+            </div>
+
             <div className="tactical-scroll flex-1 space-y-2.5 overflow-y-auto p-4 sm:p-6">
-              {CHAPTER_IDS.map((id) => {
+              {actChapterIds.map((id) => {
                 const meta = CHAPTER_METADATA[id];
                 const reached = id <= currentMaxChapter;
                 const cleared = id < currentMaxChapter;
@@ -226,13 +269,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     className={`border p-3.5 ${
                       id === currentMaxChapter
                         ? 'border-red-500/70 bg-red-950/20'
-                        : reached
-                          ? 'border-zinc-700 bg-[#0c0e14]'
-                          : 'border-zinc-800/70 bg-[#07080c] opacity-80'
+                        : meta.bossName
+                          ? 'border-amber-500/45 bg-amber-950/15'
+                          : reached
+                            ? 'border-zinc-700 bg-[#0c0e14]'
+                            : 'border-zinc-800/70 bg-[#07080c] opacity-80'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-tech text-xs font-bold tracking-[0.18em] text-white uppercase">
+                      <span className="flex items-center gap-1.5 font-mono-tech text-xs font-bold tracking-[0.16em] text-white uppercase">
+                        {meta.bossName && <Skull className="h-3.5 w-3.5 text-amber-400" />}
                         CH.{id} // {meta.title}
                       </span>
                       <span className="flex items-center gap-1 font-mono-tech text-[10px] font-bold uppercase">
@@ -251,6 +297,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     </div>
                     <p className="mt-1 font-mono-tech text-[10px] tracking-wider text-sky-400 uppercase">
                       {meta.sectorName}
+                      {meta.bossName ? ` · BOSS: ${meta.bossName}` : ''}
                     </p>
                     <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">{meta.storyLog}</p>
                   </div>
@@ -259,7 +306,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
 
             <div className="flex items-center justify-between border-t border-zinc-800 bg-[#0b0c10] px-4 py-2.5 font-mono-tech text-[10px] tracking-wider text-zinc-400 uppercase sm:px-6">
-              <span>SINGLE LIFE // COLLECT MEDKITS & AMMO TO SURVIVE ALL 6 SECTORS</span>
+              <span>SINGLE LIFE // CONQUER ALL {TOTAL_CHAPTERS} SECTORS ON ONE BREATH</span>
               <button
                 type="button"
                 onClick={() => setDossierOpen(false)}

@@ -14,7 +14,7 @@
 3. **UID Spoofing on Create:** User A writes to `/players/userB` or sets `uid: "userB"`.
 4. **Email Spoofing (Unverified Token):** User authenticates with `email: "vivexhere@gmail.com"` and `email_verified: false` to reset a `DEAD` player.
 5. **PII Scrape Attempt:** User A calls `getDoc` on `/players/userB` or `getDocs(collection(db, "players"))`.
-6. **Leaderboard Fabrication:** User writes `{ maxChapter: 6, status: "ESCAPED", rankScore: 63000999 }` directly to `/leaderboard/{uid}` without a matching `/players/{uid}` state.
+6. **Leaderboard Fabrication:** User writes `{ maxChapter: 50, status: "ESCAPED", rankScore: 503000999 }` directly to `/leaderboard/{uid}` without a matching `/players/{uid}` state.
 7. **RankScore Tampering:** User writes `rankScore` that does not match `maxChapter * 10000000 + statusPriority * 1000000 + kills`.
 8. **Type Poisoning:** User sends `{ kills: "9999" }` or `{ maxChapter: 99 }`.
 9. **1MB String Exhaustion:** User sends a 200KB string in `displayName` or `deathReason`.

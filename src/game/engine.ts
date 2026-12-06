@@ -24,6 +24,7 @@ import {
   DamagePopup,
   GamePhase,
   HudSnapshot,
+  TOTAL_CHAPTERS,
   WEAPON_LEVELS,
   WeaponLevelId,
 } from './types';
@@ -181,6 +182,10 @@ export class SectorFpsEngine {
 
   // Juice / Animation state
   private recoilAmount = 0;
+  private recoilRoll = 0;
+  private lookSwayX = 0;
+  private lookSwayY = 0;
+  private equipAnimTimer = 0;
   private muzzleFlashTimer = 0;
   private hitMarkerTimer = 0;
   private damageFlash = 0;
@@ -189,6 +194,7 @@ export class SectorFpsEngine {
   private walkBobPhase = 0;
   private breathePhase = 0;
   private footstepAccum = 0;
+  private wasMovingLastFrame = false;
   private isAimingAtEnemy = false;
   private lastHudEmit = 0;
   private popupSeq = 1;
@@ -288,9 +294,9 @@ export class SectorFpsEngine {
     skyFill.position.set(-12, 14, -10);
     this.scene.add(skyFill);
 
-    // Subtle weapon-mounted tactical optic light
+    // Subtle weapon-mounted tactical optic light (right-side rifle alignment)
     this.flashlight = new THREE.SpotLight(0xffffff, 2.2, 22, Math.PI / 4, 0.7, 1.4);
-    this.flashlight.position.set(-0.18, -0.08, -0.2);
+    this.flashlight.position.set(0.18, -0.08, -0.2);
     this.flashlight.target.position.set(0, 0, -12);
     this.camera.add(this.flashlight);
     this.camera.add(this.flashlight.target);
@@ -515,6 +521,7 @@ export class SectorFpsEngine {
     }
     this.isReloading = false;
     this.reloadTimer = 0;
+    this.equipAnimTimer = 0.32;
     this.weapon.applyWeaponTier(level);
     this.sound.playReload();
     this.pushNotice(`EQUIPPED LVL ${level}: ${spec.name}`);
@@ -547,6 +554,7 @@ export class SectorFpsEngine {
       this.reserveAmmo = Math.max(this.reserveAmmo, spec.reserveAmmo);
       this.isReloading = false;
       this.reloadTimer = 0;
+      this.equipAnimTimer = 0.32;
       this.weapon.applyWeaponTier(nextUnlocked);
       if (notifyUpgrade) {
         this.sound.playObjectiveComplete();
@@ -563,6 +571,8 @@ export class SectorFpsEngine {
   public applyLookDelta(dxRadians: number, dyRadians: number): void {
     this.yaw -= dxRadians;
     this.pitch = THREE.MathUtils.clamp(this.pitch - dyRadians, -1.25, 1.25);
+    this.lookSwayX = THREE.MathUtils.clamp(this.lookSwayX - dxRadians * 0.45, -0.045, 0.045);
+    this.lookSwayY = THREE.MathUtils.clamp(this.lookSwayY + dyRadians * 0.45, -0.035, 0.035);
   }
 
   private clearCurrentLevel(): void {
@@ -606,6 +616,7 @@ export class SectorFpsEngine {
     this.strafeTilt = 0;
     this.isReloading = false;
     this.reloadTimer = 0;
+    this.equipAnimTimer = 0.32;
     this.fireCooldown = 0;
     this.hitGraceTimer = 0;
     this.eventNotice = null;
@@ -710,7 +721,7 @@ export class SectorFpsEngine {
       }
     }
 
-    this.exitHandle = buildExitPortal(lvl.id === 6);
+    this.exitHandle = buildExitPortal(lvl.id === TOTAL_CHAPTERS);
     this.exitHandle.root.position.set(lvl.exitPos[0], 0, lvl.exitPos[1]);
     this.levelGroup.add(this.exitHandle.root);
   }
@@ -793,6 +804,7 @@ export class SectorFpsEngine {
     this.ammo -= 1;
     this.fireCooldown = spec.fireInterval;
     this.recoilAmount = 1.0;
+    this.recoilRoll = (Math.random() - 0.5) * 0.085;
     this.muzzleFlashTimer = 0.055;
     this.cameraShake = Math.max(this.cameraShake, 0.032);
     this.sound.playGunshot(this.weaponLevel);
@@ -860,7 +872,11 @@ export class SectorFpsEngine {
     if (this.exitUnlocked) return;
     const warden = this.enemies.find((e) => e.config.kind === 'WARDEN');
     if (warden && !warden.alive) {
-      this.pushNotice('THE WARDEN ELIMINATED — SURFACE PORTAL UNSEALED');
+      const bossLabel =
+        warden.config.bossTitle ||
+        CHAPTER_METADATA[this.currentChapter].bossName?.split(' // ')[0] ||
+        'SECTOR BOSS';
+      this.pushNotice(`${bossLabel} ELIMINATED — EXIT PORTAL UNSEALED`);
       this.unlockExit();
     }
   }
@@ -876,7 +892,7 @@ export class SectorFpsEngine {
     this.exitUnlocked = true;
     this.sound.playObjectiveComplete();
     if (this.exitHandle) {
-      const isFinal = this.currentChapter === 6;
+      const isFinal = this.currentChapter === TOTAL_CHAPTERS;
       this.exitHandle.portalGlowMat.color.setHex(isFinal ? 0xfef08a : 0x22c55e);
       this.exitHandle.portalGlowMat.opacity = isFinal ? 0.58 : 0.45;
       this.exitHandle.beaconMat.color.setHex(0x22c55e);
@@ -1140,13 +1156,19 @@ export class SectorFpsEngine {
       this.playerX = nextX;
       this.playerZ = nextZ;
 
-      this.walkBobPhase += dt * 10.5 * Math.min(1, mag);
-      this.footstepAccum += dt * Math.min(1, mag);
-      if (this.footstepAccum >= 0.42) {
+      const moveAlpha = Math.min(1, mag);
+      this.walkBobPhase += dt * 11.0 * moveAlpha;
+      if (!this.wasMovingLastFrame) {
+        this.footstepAccum = 0.28;
+        this.wasMovingLastFrame = true;
+      }
+      this.footstepAccum += dt * moveAlpha;
+      if (this.footstepAccum >= 0.36) {
         this.footstepAccum = 0;
         this.sound.playFootstep();
       }
     } else {
+      this.wasMovingLastFrame = false;
       this.walkBobPhase = THREE.MathUtils.damp(this.walkBobPhase, 0, 8, dt);
     }
   }
@@ -1225,7 +1247,7 @@ export class SectorFpsEngine {
     if (this.exitUnlocked) {
       const distExit = Math.hypot(this.playerX - lvl.exitPos[0], this.playerZ - lvl.exitPos[1]);
       if (distExit < 2.25) {
-        if (this.currentChapter < 6) {
+        if (this.currentChapter < TOTAL_CHAPTERS) {
           const nextChapter = (this.currentChapter + 1) as ChapterId;
           this.loadChapter(nextChapter, { healBonus: 45 });
           this.callbacks.onChapterComplete(nextChapter, this.kills);
@@ -1399,7 +1421,11 @@ export class SectorFpsEngine {
         p.active = false;
         p.mesh.visible = false;
         const killer =
-          this.currentChapter >= 5 ? 'OMEGA Inner Guard' : 'Sentinel Fire';
+          this.currentChapter >= 41
+            ? 'OMEGA Citadel Guard'
+            : this.currentChapter >= 21
+              ? 'OMEGA Heavy Squad'
+              : 'Sentinel Fire';
         this.applyPlayerDamage(p.damage, killer);
       }
     }
@@ -1432,20 +1458,61 @@ export class SectorFpsEngine {
     _euler.set(this.pitch, this.yaw, this.strafeTilt, 'YXZ');
     this.camera.quaternion.setFromEuler(_euler);
 
-    // Weapon motion: subtle breathing sway + walk bob + recoil kickback + reload tilt
+    // Authentic FPS viewmodel kinetics: look inertia, figure-8 sprint/walk bob, recoil blowback, reload & equip
     this.recoilAmount = THREE.MathUtils.damp(this.recoilAmount, 0, 18, dt);
-    const reloadWave = this.isReloading
-      ? Math.sin((this.reloadTimer / RELOAD_DURATION) * Math.PI)
+    this.recoilRoll = THREE.MathUtils.damp(this.recoilRoll, 0, 14, dt);
+    this.lookSwayX = THREE.MathUtils.damp(this.lookSwayX, 0, 11, dt);
+    this.lookSwayY = THREE.MathUtils.damp(this.lookSwayY, 0, 11, dt);
+    this.equipAnimTimer = Math.max(0, this.equipAnimTimer - dt);
+
+    const equipAlpha = this.equipAnimTimer / 0.32;
+    const equipDip = equipAlpha * equipAlpha * 0.14;
+    const equipPitch = -equipAlpha * 0.38;
+
+    const reloadProgress = this.isReloading
+      ? THREE.MathUtils.clamp(1 - this.reloadTimer / RELOAD_DURATION, 0, 1)
       : 0;
+    const reloadWave = this.isReloading ? Math.sin(reloadProgress * Math.PI) : 0;
 
-    const swayX = Math.sin(this.breathePhase * 0.8) * 0.004 + Math.cos(this.walkBobPhase * 0.5) * 0.01;
-    const swayY = Math.cos(this.breathePhase * 1.4) * 0.004 + Math.abs(Math.sin(this.walkBobPhase)) * 0.012;
+    // Magazine drop-and-insert + charging handle bolt blowback
+    if (this.weapon.magMesh) {
+      let magOffsetY = 0;
+      if (this.isReloading) {
+        if (reloadProgress < 0.42) {
+          magOffsetY = -(reloadProgress / 0.42) * 0.16;
+        } else if (reloadProgress < 0.72) {
+          magOffsetY = -(1 - (reloadProgress - 0.42) / 0.3) * 0.16;
+        }
+      }
+      this.weapon.magMesh.position.y = -0.118 + magOffsetY;
+    }
 
-    this.weapon.root.position.set(-0.25 + swayX, -0.22 + swayY - reloadWave * 0.13, -0.44 + this.recoilAmount * 0.085);
+    if (this.weapon.boltMesh) {
+      let boltPull = 0;
+      if (this.isReloading && reloadProgress >= 0.74 && reloadProgress <= 0.94) {
+        boltPull = Math.sin(((reloadProgress - 0.74) / 0.2) * Math.PI) * 0.065;
+      }
+      this.weapon.boltMesh.position.z = 0.16 + this.recoilAmount * 0.055 + boltPull;
+    }
+
+    const swayX =
+      Math.sin(this.breathePhase * 0.8) * 0.0035 +
+      Math.cos(this.walkBobPhase * 0.5) * 0.013 +
+      this.lookSwayX;
+    const swayY =
+      Math.cos(this.breathePhase * 1.4) * 0.0035 +
+      Math.abs(Math.sin(this.walkBobPhase)) * 0.014 +
+      this.lookSwayY;
+
+    this.weapon.root.position.set(
+      0.24 + swayX - reloadWave * 0.04,
+      -0.21 + swayY - reloadWave * 0.12 - equipDip,
+      -0.43 + this.recoilAmount * 0.088,
+    );
     this.weapon.gunPivot.rotation.set(
-      this.recoilAmount * 0.16 - reloadWave * 0.45,
-      -0.05 - reloadWave * 0.25,
-      -reloadWave * 0.48 + this.strafeTilt * 1.5,
+      this.recoilAmount * 0.15 - reloadWave * 0.32 + equipPitch,
+      0.055 + reloadWave * 0.28 + this.lookSwayX * 1.6,
+      reloadWave * 0.46 + this.strafeTilt * 1.8 + this.recoilRoll,
     );
 
     if (this.muzzleFlashTimer > 0) {
@@ -1495,11 +1562,9 @@ export class SectorFpsEngine {
 
     if (lvl.keycardPos) {
       if (this.keycardCollected) {
-        return { text: 'AIRLOCK POWERED — REACH EXTRACTION LIFT', progress: 1 };
+        return { text: 'AIRLOCK POWERED — REACH EXTRACTION PORTAL', progress: 1 };
       }
-      return lvl.id === 4
-        ? { text: 'LOCATE CONDUIT KEYCARD IN NORTH-WEST BAY', progress: 0 }
-        : { text: 'LOCATE SECURITY KEYCARD IN EAST ALCOVE', progress: 0 };
+      return { text: 'LOCATE SECURITY KEYCARD IN SECTOR BAY', progress: 0 };
     }
 
     if (lvl.terminalPos) {
@@ -1510,21 +1575,28 @@ export class SectorFpsEngine {
       if (this.hackProgress > 0) {
         const pct = Math.min(100, Math.round((this.hackProgress / hackDuration) * 100));
         return {
-          text: `${lvl.id === 5 ? 'UPLOADING KILL-SWITCH' : 'OVERRIDING TERMINAL'}... ${pct}%`,
+          text: `OVERRIDING TERMINAL... ${pct}%`,
           progress: this.hackProgress / hackDuration,
         };
       }
-      return lvl.id === 2
-        ? { text: `PULL HELIOS BLACKBOX AT CENTRAL SERVER (${hackDuration.toFixed(1)}s)`, progress: 0 }
-        : lvl.id === 5
-          ? { text: `UPLOAD VIRUS AT OMEGA CORE TERMINAL (${hackDuration.toFixed(1)}s)`, progress: 0 }
-          : { text: `HACK CENTRAL OVERRIDE TERMINAL (STAND NEAR ${hackDuration.toFixed(1)}s)`, progress: 0 };
+      return {
+        text: `HACK CENTRAL OVERRIDE TERMINAL (STAND NEAR ${hackDuration.toFixed(1)}s)`,
+        progress: 0,
+      };
     }
 
+    const warden = this.enemies.find((e) => e.config.kind === 'WARDEN');
+    const bossLabel =
+      warden?.config.bossTitle?.split(' // ')[0] ||
+      CHAPTER_METADATA[this.currentChapter].bossName?.split(' // ')[0] ||
+      'SECTOR BOSS';
+
     if (this.exitUnlocked) {
-      return { text: 'WARDEN ELIMINATED — STEP INTO SURFACE PORTAL', progress: 1 };
+      return lvl.id === TOTAL_CHAPTERS
+        ? { text: `${bossLabel} ELIMINATED — STEP INTO SURFACE FREEDOM`, progress: 1 }
+        : { text: `${bossLabel} ELIMINATED — ADVANCE TO NEXT SECTOR`, progress: 1 };
     }
-    return { text: 'ELIMINATE THE WARDEN TO UNSEAL SURFACE EXIT', progress: 0 };
+    return { text: `ELIMINATE ${bossLabel} TO UNSEAL EXIT`, progress: 0 };
   }
 
   public emitHud(force: boolean): void {
@@ -1552,7 +1624,7 @@ export class SectorFpsEngine {
       weaponCaliber: spec.caliber,
       nextWeaponKills: nextTier,
       chapter: this.currentChapter,
-      chapterTitle: `CH.${this.currentChapter}/6: ${meta.title}`,
+      chapterTitle: `CH.${this.currentChapter}/${TOTAL_CHAPTERS}: ${meta.title}`,
       chapterSubtitle: meta.subtitle,
       objectiveText: obj.text,
       objectiveProgress: obj.progress,
@@ -1562,7 +1634,10 @@ export class SectorFpsEngine {
       kills: this.kills,
       bossHp: warden && warden.alive ? Math.max(0, Math.ceil(warden.hp)) : null,
       bossMaxHp: warden ? warden.maxHp : null,
-      bossName: warden && warden.alive ? 'WARDEN MK-IV // SECTOR COMMANDER' : null,
+      bossName:
+        warden && warden.alive
+          ? warden.config.bossTitle || meta.bossName || 'SECTOR COMMANDER'
+          : null,
       isDesktopLocked: this.isPointerLocked,
       damagePopups: this.damagePopups.map((p) => ({
         id: p.id,

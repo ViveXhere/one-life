@@ -32,7 +32,7 @@
         },
         "maxChapter": {
           "type": "integer",
-          "description": "Furthest chapter reached (1 to 6)."
+          "description": "Furthest chapter reached (1 to 50)."
         },
         "progressLabel": {
           "type": "string",
@@ -97,7 +97,7 @@
         },
         "maxChapter": {
           "type": "integer",
-          "description": "Furthest chapter reached (1 to 6)."
+          "description": "Furthest chapter reached (1 to 50)."
         },
         "progressLabel": {
           "type": "string",

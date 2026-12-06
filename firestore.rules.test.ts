@@ -51,7 +51,7 @@ export const dirtyDozenPayloads = [
     path: 'leaderboard/player_123',
     operation: 'update',
     auth: { uid: 'player_123', token: { email: 'survivor@gmail.com', email_verified: true } },
-    payload: { maxChapter: 6, status: 'ESCAPED', statusPriority: 3, kills: 99, rankScore: 63000099 },
+    payload: { maxChapter: 50, status: 'ESCAPED', statusPriority: 3, kills: 99, rankScore: 503000099 },
     expected: 'PERMISSION_DENIED',
   },
   {

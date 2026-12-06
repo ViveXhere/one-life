@@ -28,6 +28,8 @@ export interface WeaponViewModel {
   gunPivot: THREE.Group;
   muzzleFlash: THREE.Group;
   muzzleLight: THREE.PointLight;
+  magMesh?: THREE.Object3D;
+  boltMesh?: THREE.Object3D;
   applyWeaponTier: (level: WeaponLevelId) => void;
 }
 
@@ -866,15 +868,15 @@ export function buildExitPortal(isFinalSurfaceExit: boolean): {
 }
 
 /**
- * Realistic Left-Side First-Person Tactical Rifle + Gloved Hands & Forearms
- * Positioned on the left side of the screen (`x = -0.25`) as requested.
+ * Realistic Right-Side First-Person Tactical Rifle + Gloved Hands & Forearms
+ * Positioned on the right side of the screen (`x = +0.24`) with classic FPS posture.
  */
 export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewModel {
   const root = new THREE.Group();
-  root.position.set(-0.25, -0.22, -0.44);
+  root.position.set(0.24, -0.21, -0.43);
 
   const gunPivot = new THREE.Group();
-  gunPivot.rotation.y = -0.05; // Slight inward cant toward center crosshair
+  gunPivot.rotation.y = 0.055; // Slight inward cant toward center crosshair
   root.add(gunPivot);
 
   let gunMetalMat: THREE.MeshPhysicalMaterial | null = null;
@@ -882,6 +884,8 @@ export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewMod
   let reticleMat: THREE.MeshBasicMaterial | null = null;
   let railCoils: THREE.Group | null = null;
   let heavyShroud: THREE.Mesh | null = null;
+  let magMesh: THREE.Object3D | undefined;
+  let boltMesh: THREE.Object3D | undefined;
 
   const glbInst = registry?.instantiate('weapon');
   if (glbInst) {
@@ -1011,32 +1015,34 @@ export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewMod
     const mag = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.16, 0.068), polymerMat);
     mag.position.set(0, -0.118, -0.055);
     mag.rotation.x = -0.16;
+    magMesh = mag;
 
     const chargingHandle = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.012, 0.022), barrelSteelMat);
-    chargingHandle.position.set(0.01, 0.032, 0.16);
+    chargingHandle.position.set(-0.01, 0.032, 0.16);
+    boltMesh = chargingHandle;
 
     const foregrip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.095, 8), polymerMat);
     foregrip.position.set(0, -0.068, -0.27);
     foregrip.rotation.x = 0.22;
 
     const peqBox = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.028, 0.088), polymerMat);
-    peqBox.position.set(0.038, 0.006, -0.28);
+    peqBox.position.set(-0.038, 0.006, -0.28);
     const peqLaser = new THREE.Mesh(new THREE.SphereGeometry(0.005, 6, 6), reticleMat);
-    peqLaser.position.set(0.038, 0.006, -0.326);
+    peqLaser.position.set(-0.038, 0.006, -0.326);
 
-    // Realistic First-Person Gloved Hands & Tactical Sleeves
-    const leftForearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.24, 6, 10), sleeveMat);
-    leftForearm.position.set(-0.07, -0.17, 0.22);
-    leftForearm.rotation.set(1.12, 0.15, -0.32);
-    const leftHand = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.06, 6, 8), gloveMat);
-    leftHand.position.set(-0.008, -0.095, 0.09);
-    leftHand.rotation.x = 0.35;
+    // Realistic Right-Handed First-Person Gloved Hands & Tactical Sleeves
+    const rightForearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.24, 6, 10), sleeveMat);
+    rightForearm.position.set(0.075, -0.17, 0.22);
+    rightForearm.rotation.set(1.12, -0.15, 0.32);
+    const rightHand = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.06, 6, 8), gloveMat);
+    rightHand.position.set(0.008, -0.095, 0.09);
+    rightHand.rotation.x = 0.35;
 
-    const rightSupportArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.28, 6, 10), sleeveMat);
-    rightSupportArm.position.set(0.14, -0.17, -0.11);
-    rightSupportArm.rotation.set(1.25, -0.32, 0.56);
-    const rightSupportHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), gloveMat);
-    rightSupportHand.position.set(0.01, -0.075, -0.27);
+    const leftSupportArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.28, 6, 10), sleeveMat);
+    leftSupportArm.position.set(-0.145, -0.17, -0.11);
+    leftSupportArm.rotation.set(1.25, 0.32, -0.56);
+    const leftSupportHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), gloveMat);
+    leftSupportHand.position.set(-0.01, -0.075, -0.27);
 
     gunPivot.add(
       receiver,
@@ -1056,10 +1062,10 @@ export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewMod
       foregrip,
       peqBox,
       peqLaser,
-      leftForearm,
-      leftHand,
-      rightSupportArm,
-      rightSupportHand,
+      rightForearm,
+      rightHand,
+      leftSupportArm,
+      leftSupportHand,
     );
   }
 
@@ -1122,7 +1128,7 @@ export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewMod
     }
   };
 
-  return { root, gunPivot, muzzleFlash, muzzleLight, applyWeaponTier };
+  return { root, gunPivot, muzzleFlash, muzzleLight, magMesh, boltMesh, applyWeaponTier };
 }
 
 /**
