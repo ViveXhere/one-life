@@ -14,8 +14,8 @@ export const MemorialScreen: React.FC<MemorialScreenProps> = ({
   onSignOut,
 }) => {
   return (
-    <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#060203]/94 p-5 text-center">
-      <div className="w-full max-w-lg border border-red-600/70 bg-[#090507] p-6 shadow-2xl sm:p-8">
+    <div className="tactical-scroll fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto bg-[#060203]/94 p-3 text-center sm:p-5">
+      <div className="my-auto w-full max-w-lg border border-red-600/70 bg-[#090507] p-4 shadow-2xl sm:p-8">
         <div className="mx-auto flex h-14 w-14 items-center justify-center border border-red-500/70 bg-red-950/60">
           <Skull className="h-7 w-7 text-red-500" />
         </div>

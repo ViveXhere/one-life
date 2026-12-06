@@ -222,8 +222,22 @@ function buildSyncedPayloads(params: {
 }
 
 export async function signInWithGoogle(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return result.user;
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      throw new Error(
+        `Domain "${host}" is not authorized in Firebase Console (Project: ${firebaseConfig.projectId} -> Authentication -> Settings -> Authorized domains). Add "${host}" to enable Google Sign-In.`,
+      );
+    }
+    if (code === 'auth/popup-blocked') {
+      throw new Error('Sign-In popup was blocked by your browser. Please allow popups and try again.');
+    }
+    throw err;
+  }
 }
 
 export async function signOutPlayer(): Promise<void> {

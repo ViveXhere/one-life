@@ -14,8 +14,8 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
   onSignOut,
 }) => {
   return (
-    <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#040605]/92 p-5 text-center">
-      <div className="w-full max-w-lg border border-amber-400/70 bg-[#080a09] p-6 shadow-2xl sm:p-8">
+    <div className="tactical-scroll fixed inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto bg-[#040605]/92 p-3 text-center sm:p-5">
+      <div className="my-auto w-full max-w-lg border border-amber-400/70 bg-[#080a09] p-4 shadow-2xl sm:p-8">
         <div className="mx-auto flex h-14 w-14 items-center justify-center border border-amber-400/70 bg-amber-500/15">
           <Award className="h-7 w-7 text-amber-300" />
         </div>

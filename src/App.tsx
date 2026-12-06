@@ -76,6 +76,7 @@ function OneBreathApp() {
   const [godMode, setGodMode] = useState(false);
   const [adminBusy, setAdminBusy] = useState(false);
   const [storyTriggerId, setStoryTriggerId] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Refs for latest state inside Three.js engine callbacks
   const userRef = useRef<User | null>(null);
@@ -219,8 +220,27 @@ function OneBreathApp() {
     engineRef.current?.setPhase('TITLE');
   };
 
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  }, []);
+
   const handleStartGame = useCallback(() => {
     if (!playerRecord || playerRecord.status !== 'ALIVE') return;
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    }
     const startChapter = playerRecord.maxChapter || 1;
     engineRef.current?.sound.unlock();
     engineRef.current?.loadChapter(startChapter, {
@@ -295,7 +315,7 @@ function OneBreathApp() {
   const isAdmin = isAdminEmail(user?.email);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#040406]">
+    <div className="relative h-dvh w-full overflow-hidden bg-[#040406]">
       {/* Isolated Three.js WebGL Mount Container */}
       <div ref={canvasMountRef} className="fixed inset-0 z-0 touch-none-canvas" />
 
@@ -320,6 +340,8 @@ function OneBreathApp() {
           playerRecord={playerRecord}
           authBusy={authBusy}
           authError={authError}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
           onGoogleSignIn={() => void handleGoogleSignIn()}
           onStartGame={handleStartGame}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
@@ -333,12 +355,14 @@ function OneBreathApp() {
           hud={hud}
           isAdmin={isAdmin}
           muted={muted}
+          isFullscreen={isFullscreen}
           storyTriggerId={storyTriggerId}
           onFire={() => engineRef.current?.fire()}
           onReload={() => engineRef.current?.reload()}
           onCycleWeapon={() => engineRef.current?.cycleWeaponLevel()}
           onPause={handlePause}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
           onJoystickMove={(nx, ny) => engineRef.current?.setJoystickVector(nx, ny)}
           onLookDelta={(dx, dy) => engineRef.current?.applyLookDelta(dx, dy)}
         />

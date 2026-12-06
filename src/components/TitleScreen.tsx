@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { BookOpen, CheckCircle2, Lock, LogOut, Play, ShieldAlert, Trophy, X } from 'lucide-react';
+import {
+  BookOpen,
+  CheckCircle2,
+  Lock,
+  LogOut,
+  Maximize2,
+  Minimize2,
+  Play,
+  ShieldAlert,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { User } from 'firebase/auth';
 import { CHAPTER_IDS, CHAPTER_METADATA, PlayerRecord } from '../game/types';
 
@@ -9,6 +20,8 @@ interface TitleScreenProps {
   playerRecord: PlayerRecord | null;
   authBusy: boolean;
   authError: string | null;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onGoogleSignIn: () => void;
   onStartGame: () => void;
   onOpenLeaderboard: () => void;
@@ -21,6 +34,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   playerRecord,
   authBusy,
   authError,
+  isFullscreen,
+  onToggleFullscreen,
   onGoogleSignIn,
   onStartGame,
   onOpenLeaderboard,
@@ -30,17 +45,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const currentMaxChapter = playerRecord?.maxChapter ?? 1;
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col justify-between bg-gradient-to-b from-black/75 via-black/35 to-black/92 p-5 sm:p-10">
+    <div className="tactical-scroll fixed inset-0 z-30 flex flex-col justify-between gap-2 overflow-y-auto bg-gradient-to-b from-black/75 via-black/35 to-black/92 px-3 py-2.5 sm:p-8">
       {/* Top Corner Metadata */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="font-mono-tech text-[10px] tracking-[0.24em] text-zinc-400 uppercase">
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <div className="font-mono-tech text-[9px] tracking-[0.2em] text-zinc-400 uppercase sm:text-[10px]">
           SECTOR-09 // 6-CHAPTER CAMPAIGN
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            className="flex items-center gap-1 border border-white/25 bg-[#08090d]/90 px-2.5 py-1.5 font-mono-tech text-[10px] font-bold tracking-[0.14em] text-zinc-200 uppercase hover:border-white"
+          >
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
           <button
             type="button"
             onClick={() => setDossierOpen(true)}
-            className="flex items-center gap-1.5 border border-white/25 bg-[#08090d]/90 px-3 py-1.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-zinc-200 uppercase hover:border-sky-400 hover:text-white"
+            className="flex items-center gap-1.5 border border-white/25 bg-[#08090d]/90 px-2.5 py-1.5 font-mono-tech text-[10px] font-bold tracking-[0.14em] text-zinc-200 uppercase hover:border-sky-400 hover:text-white sm:px-3 sm:text-[11px]"
           >
             <BookOpen className="h-3.5 w-3.5 text-sky-400" />
             <span className="hidden sm:inline">STORY</span> INTEL
@@ -48,7 +72,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             onClick={onOpenLeaderboard}
-            className="flex items-center gap-1.5 border border-white/25 bg-[#08090d]/90 px-3 py-1.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-white uppercase hover:border-red-500"
+            className="flex items-center gap-1.5 border border-white/25 bg-[#08090d]/90 px-2.5 py-1.5 font-mono-tech text-[10px] font-bold tracking-[0.14em] text-white uppercase hover:border-red-500 sm:px-3 sm:text-[11px]"
           >
             <Trophy className="h-3.5 w-3.5 text-red-500" />
             LEADERBOARD
@@ -67,15 +91,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Center / Hero Title Lockup over live 3D corridor pan */}
-      <div className="mx-auto flex w-full max-w-xl flex-col items-center text-center">
-        <span className="border border-red-500/60 bg-red-950/50 px-3 py-1 font-mono-tech text-[10px] font-bold tracking-[0.28em] text-red-400 uppercase">
+      <div className="mx-auto my-auto flex w-full max-w-xl flex-col items-center py-1 text-center">
+        <span className="border border-red-500/60 bg-red-950/50 px-2.5 py-0.5 font-mono-tech text-[9px] font-bold tracking-[0.24em] text-red-400 uppercase sm:px-3 sm:py-1 sm:text-[10px]">
           STRICT PERMADEATH // 1 LIFE PER GMAIL
         </span>
 
         {/* Bespoke Inline SVG Title Lockup */}
         <svg
           viewBox="0 0 640 128"
-          className="mt-4 w-full max-w-[500px] drop-shadow-[0_6px_28px_rgba(220,38,38,0.4)]"
+          className="mt-2 max-h-[68px] w-full max-w-[340px] drop-shadow-[0_6px_28px_rgba(220,38,38,0.4)] sm:mt-3 sm:max-h-[112px] sm:max-w-[480px]"
           role="img"
           aria-label="ONE BREATH: NO RESPAWN"
         >
@@ -107,22 +131,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </text>
         </svg>
 
-        <p className="mt-3 max-w-md text-sm tracking-wide text-zinc-300 sm:text-base">
+        <p className="mt-1.5 max-w-md text-xs leading-snug tracking-wide text-zinc-300 sm:mt-2.5 sm:text-sm">
           Six subterranean sectors sealed by rogue AI OMEGA. Recover the Project HELIOS blackbox,
           defeat The Warden, and escape on a single breath.
         </p>
 
         {authError && (
-          <div className="mt-4 flex w-full max-w-md items-center gap-2 border border-red-500/50 bg-red-950/75 px-3 py-2 text-left font-mono-tech text-xs text-red-200">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-red-400" />
+          <div className="mt-2 flex w-full max-w-md items-start gap-2 border border-red-500/50 bg-red-950/85 px-3 py-1.5 text-left font-mono-tech text-[11px] leading-snug text-red-200 sm:mt-3 sm:text-xs">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
             <span>{authError}</span>
           </div>
         )}
 
         {/* Primary Action */}
-        <div className="mt-6 flex w-full max-w-xs flex-col gap-3">
+        <div className="mt-3 flex w-full max-w-xs flex-col gap-2 sm:mt-5 sm:gap-2.5">
           {!authReady ? (
-            <div className="border border-zinc-700 bg-[#08090d]/90 py-3.5 font-mono-tech text-xs tracking-[0.2em] text-zinc-400 uppercase">
+            <div className="border border-zinc-700 bg-[#08090d]/90 py-3 font-mono-tech text-xs tracking-[0.2em] text-zinc-400 uppercase">
               INITIALIZING LINK...
             </div>
           ) : !user ? (
@@ -130,7 +154,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               disabled={authBusy}
               onClick={onGoogleSignIn}
-              className="flex items-center justify-center gap-2.5 border border-white bg-white px-6 py-3.5 font-mono-tech text-xs font-extrabold tracking-[0.2em] text-black uppercase transition-colors hover:border-red-500 hover:bg-red-600 hover:text-white disabled:opacity-50"
+              className="flex items-center justify-center gap-2.5 border border-white bg-white px-5 py-2.5 font-mono-tech text-[11px] font-extrabold tracking-[0.18em] text-black uppercase transition-colors hover:border-red-500 hover:bg-red-600 hover:text-white disabled:opacity-50 sm:px-6 sm:py-3.5 sm:text-xs"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -142,7 +166,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </button>
           ) : (
             <>
-              <div className="border border-zinc-700/80 bg-[#08090d]/90 px-3 py-2 font-mono-tech text-[11px] text-zinc-300">
+              <div className="border border-zinc-700/80 bg-[#08090d]/90 px-3 py-1.5 font-mono-tech text-[11px] text-zinc-300">
                 <div className="truncate font-bold text-white">{playerRecord?.displayName}</div>
                 <div className="text-[10px] text-emerald-400">
                   STATUS: ALIVE · CHECKPOINT CH. {playerRecord?.maxChapter ?? 1} / 6
@@ -151,7 +175,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onStartGame}
-                className="flex items-center justify-center gap-2 border border-red-500 bg-red-600 px-6 py-4 font-mono-tech text-sm font-extrabold tracking-[0.22em] text-white uppercase hover:bg-red-500"
+                className="flex items-center justify-center gap-2 border border-red-500 bg-red-600 px-6 py-3 font-mono-tech text-xs font-extrabold tracking-[0.2em] text-white uppercase hover:bg-red-500 sm:py-3.5 sm:text-sm"
               >
                 <Play className="h-4 w-4 fill-current" />
                 {playerRecord && playerRecord.maxChapter > 1
@@ -164,7 +188,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Bottom Single Control Hint Line */}
-      <div className="text-center font-mono-tech text-[10px] tracking-[0.22em] text-zinc-400 uppercase sm:text-xs">
+      <div className="shrink-0 text-center font-mono-tech text-[9px] tracking-[0.18em] text-zinc-400 uppercase sm:text-xs">
         LEFT THUMB: MOVE · RIGHT DRAG: LOOK · FIRE / RLD BUTTONS · DESKTOP: WASD + MOUSE
       </div>
 
