@@ -6,11 +6,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
  * Optional external .glb model paths (drop realistic .glb files in /public/models/
  * to automatically replace the fallback procedural PBR assemblies).
  */
+const BASE = import.meta.env.BASE_URL || '/';
+
 export const EXTERNAL_GLB_PATHS = {
-  weapon: '/models/tactical_carbine.glb',
-  guard: '/models/sentinel_guard.glb',
-  sniper: '/models/sniper_turret.glb',
-  warden: '/models/warden_boss.glb',
+  weapon: `${BASE}models/tactical_carbine.glb`,
+  guard: `${BASE}models/sentinel_guard.glb`,
+  sniper: `${BASE}models/sniper_turret.glb`,
+  warden: `${BASE}models/warden_boss.glb`,
 } as const;
 
 export type GlbAssetKey = keyof typeof EXTERNAL_GLB_PATHS;
