@@ -220,27 +220,66 @@ function OneBreathApp() {
     engineRef.current?.setPhase('TITLE');
   };
 
+  const enterImmersiveFullscreen = useCallback(() => {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) return;
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    const lockLandscape = () => {
+      const orientation = screen.orientation as ScreenOrientation & {
+        lock?: (mode: string) => Promise<void>;
+      };
+      void orientation?.lock?.('landscape')?.catch(() => {});
+    };
+    if (el.requestFullscreen) {
+      void el
+        .requestFullscreen({ navigationUI: 'hide' })
+        .then(lockLandscape)
+        .catch(() => {
+          void el.requestFullscreen?.().then(lockLandscape).catch(() => {});
+        });
+    } else if (el.webkitRequestFullscreen) {
+      try {
+        void Promise.resolve(el.webkitRequestFullscreen()).then(lockLandscape).catch(() => {});
+      } catch {
+        // Ignore unsupported WebKit fullscreen rejections
+      }
+    }
+  }, []);
+
   useEffect(() => {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
     const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
     };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
   }, []);
 
   const handleToggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => {});
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) {
+        void doc.exitFullscreen().catch(() => {});
+      } else if (doc.webkitExitFullscreen) {
+        void doc.webkitExitFullscreen();
+      }
     } else {
-      void document.documentElement.requestFullscreen?.().catch(() => {});
+      enterImmersiveFullscreen();
     }
-  }, []);
+  }, [enterImmersiveFullscreen]);
 
   const handleStartGame = useCallback(() => {
     if (!playerRecord || playerRecord.status !== 'ALIVE') return;
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen?.().catch(() => {});
-    }
+    enterImmersiveFullscreen();
     const startChapter = playerRecord.maxChapter || 1;
     engineRef.current?.sound.unlock();
     engineRef.current?.loadChapter(startChapter, {
@@ -251,7 +290,7 @@ function OneBreathApp() {
     engineRef.current?.setPhase('PLAYING');
     setStoryTriggerId((prev) => prev + 1);
     setPhase('PLAYING');
-  }, [playerRecord]);
+  }, [playerRecord, enterImmersiveFullscreen]);
 
   const handlePause = useCallback(() => {
     setPhase('PAUSED');
@@ -259,9 +298,10 @@ function OneBreathApp() {
   }, []);
 
   const handleResume = useCallback(() => {
+    enterImmersiveFullscreen();
     setPhase('PLAYING');
     engineRef.current?.setPhase('PLAYING');
-  }, []);
+  }, [enterImmersiveFullscreen]);
 
   const handleToggleMute = useCallback(() => {
     if (!engineRef.current) return;
@@ -272,6 +312,7 @@ function OneBreathApp() {
   // Admin-only overrides (strictly vivexhere@gmail.com)
   const handleAdminRevive = async () => {
     if (!user || !playerRecord || !isAdminEmail(user.email)) return;
+    enterImmersiveFullscreen();
     setAdminBusy(true);
     try {
       const updated = await adminRevivePlayer(user, playerRecord);
@@ -289,6 +330,7 @@ function OneBreathApp() {
 
   const handleAdminJump = async (targetChapter: ChapterId) => {
     if (!user || !playerRecord || !isAdminEmail(user.email)) return;
+    enterImmersiveFullscreen();
     setAdminBusy(true);
     try {
       const updated = await adminJumpChapter(user, playerRecord, targetChapter, playerRecord.kills);
