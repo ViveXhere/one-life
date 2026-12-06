@@ -1,0 +1,6 @@
+{
+  "name": "ONE BREATH: NO RESPAWN",
+  "description": "A pitch-black 3D tactical survival FPS inside Sector-09 with strict single-life permadeath, Google Sign-In synchronization, and a global survivor memorial leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

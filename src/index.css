@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #040406;
+    color: #f8fafc;
+    font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.touch-none-canvas {
+  touch-action: none;
+}
+
+/* Custom thin scrollbar for leaderboard modal */
+.tactical-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.tactical-scroll::-webkit-scrollbar-track {
+  background: #0a0a0e;
+}
+.tactical-scroll::-webkit-scrollbar-thumb {
+  background: #dc2626;
+  border-radius: 2px;
+}

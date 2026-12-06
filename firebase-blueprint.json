@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "Player": {
+      "title": "Player",
+      "description": "Private player permadeath state and progression record in Sector-09.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Gmail address of the player.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display callsign shown on the survivor roster.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ALIVE", "DEAD", "ESCAPED"],
+          "description": "Single-life permadeath status."
+        },
+        "maxChapter": {
+          "type": "integer",
+          "description": "Furthest chapter reached (1 to 6)."
+        },
+        "progressLabel": {
+          "type": "string",
+          "description": "Human-readable chapter and sector label.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "kills": {
+          "type": "integer",
+          "description": "Total hostile sentinel eliminations."
+        },
+        "deathReason": {
+          "type": "string",
+          "description": "Cause and location of death or escape note.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last synchronized state."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "status",
+        "maxChapter",
+        "progressLabel",
+        "kills",
+        "deathReason",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII survivor ranking entry mirrored atomically from Player state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Player UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public player callsign.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ALIVE", "DEAD", "ESCAPED"],
+          "description": "Current survival status."
+        },
+        "statusPriority": {
+          "type": "integer",
+          "description": "Numeric priority: 3=ESCAPED, 2=ALIVE, 1=DEAD."
+        },
+        "maxChapter": {
+          "type": "integer",
+          "description": "Furthest chapter reached (1 to 6)."
+        },
+        "progressLabel": {
+          "type": "string",
+          "description": "Sector progress label.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "kills": {
+          "type": "integer",
+          "description": "Total hostiles eliminated."
+        },
+        "rankScore": {
+          "type": "integer",
+          "description": "Composite single-index sort key (maxChapter, statusPriority, kills)."
+        },
+        "deathReason": {
+          "type": "string",
+          "description": "Memorial or extraction summary.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "status",
+        "statusPriority",
+        "maxChapter",
+        "progressLabel",
+        "kills",
+        "rankScore",
+        "deathReason",
+        "updatedAt"
+      ]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Optional trusted admin UID marker.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "Private player permadeath state and PII (email) indexed by Firebase UID."
+    },
+    "/leaderboard/{playerId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII global leaderboard entries mirrored atomically with players."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Trusted admin UID registry."
+    }
+  }
+}

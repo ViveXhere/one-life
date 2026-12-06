@@ -1,0 +1,112 @@
+import React, { useState } from 'react';
+import { ChevronDown, ChevronRight, RotateCcw, Shield, Terminal, Zap } from 'lucide-react';
+import { ADMIN_EMAIL, isAdminEmail } from '../firebase/firebaseClient';
+import { CHAPTER_IDS, ChapterId } from '../game/types';
+
+interface DevPanelProps {
+  userEmail: string | null | undefined;
+  currentChapter: ChapterId;
+  godMode: boolean;
+  busy: boolean;
+  onReviveSelf: () => void;
+  onJumpChapter: (chapter: ChapterId) => void;
+  onToggleGodMode: () => void;
+}
+
+export const DevPanel: React.FC<DevPanelProps> = ({
+  userEmail,
+  currentChapter,
+  godMode,
+  busy,
+  onReviveSelf,
+  onJumpChapter,
+  onToggleGodMode,
+}) => {
+  const [expanded, setExpanded] = useState(false);
+
+  // Strict client-side gate: ONLY vivexhere@gmail.com sees this panel
+  if (!isAdminEmail(userEmail)) {
+    return null;
+  }
+
+  return (
+    <div className="pointer-events-auto fixed top-3 left-3 z-40">
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex items-center gap-1.5 border border-amber-400/70 bg-[#0b0c10]/95 px-2.5 py-1.5 font-mono-tech text-[11px] font-bold tracking-[0.16em] text-amber-300 uppercase hover:border-amber-300 hover:text-white"
+      >
+        <Terminal className="h-3.5 w-3.5" />
+        DEV PANEL
+        {expanded ? (
+          <ChevronDown className="h-3.5 w-3.5" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5" />
+        )}
+      </button>
+
+      {expanded && (
+        <div className="mt-1.5 w-64 border border-amber-500/50 bg-[#08090d]/96 p-3 shadow-2xl">
+          <div className="border-b border-zinc-800 pb-2">
+            <p className="font-mono-tech text-[10px] tracking-[0.18em] text-amber-400 uppercase">
+              ADMIN OVERRIDE ACTIVE
+            </p>
+            <p className="truncate font-mono-tech text-[11px] text-zinc-400">{ADMIN_EMAIL}</p>
+          </div>
+
+          <div className="mt-2.5 space-y-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onReviveSelf}
+              className="flex w-full items-center justify-center gap-1.5 border border-emerald-500/60 bg-emerald-950/60 px-2.5 py-2 font-mono-tech text-[11px] font-bold tracking-wider text-emerald-300 uppercase hover:bg-emerald-900/70 disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Revive / Reset Self (Ch. 1)
+            </button>
+
+            <div>
+              <p className="mb-1 flex items-center gap-1 font-mono-tech text-[10px] tracking-wider text-zinc-400 uppercase">
+                <Zap className="h-3 w-3 text-amber-400" />
+                Checkpoint Jump
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {CHAPTER_IDS.map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onJumpChapter(ch)}
+                    className={`border py-1.5 font-mono-tech text-[11px] font-bold uppercase transition-colors ${
+                      currentChapter === ch
+                        ? 'border-red-500 bg-red-600/30 text-white'
+                        : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-amber-400 hover:text-amber-300'
+                    }`}
+                  >
+                    CH {ch}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleGodMode}
+              className={`flex w-full items-center justify-between border px-2.5 py-2 font-mono-tech text-[11px] font-bold tracking-wider uppercase ${
+                godMode
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Shield className="h-3.5 w-3.5" />
+                God Mode
+              </span>
+              <span>{godMode ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

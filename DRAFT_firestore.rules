@@ -1,0 +1,206 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'vivexhere@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStatus(status) {
+      return status in ['ALIVE', 'DEAD', 'ESCAPED'];
+    }
+
+    function expectedPriority(status) {
+      return status == 'ESCAPED' ? 3 : (status == 'ALIVE' ? 2 : 1);
+    }
+
+    function isValidPlayer(data, uid) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'status', 'maxChapter',
+        'progressLabel', 'kills', 'deathReason', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'status', 'maxChapter',
+        'progressLabel', 'kills', 'deathReason', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == uid && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64
+      && data.status is string && isValidStatus(data.status)
+      && data.maxChapter is int && data.maxChapter >= 1 && data.maxChapter <= 6
+      && data.progressLabel is string && data.progressLabel.size() >= 1 && data.progressLabel.size() <= 80
+      && data.kills is int && data.kills >= 0 && data.kills <= 10000
+      && data.deathReason is string && data.deathReason.size() <= 160
+      && data.updatedAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'status', 'statusPriority', 'maxChapter',
+        'progressLabel', 'kills', 'rankScore', 'deathReason', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'status', 'statusPriority', 'maxChapter',
+        'progressLabel', 'kills', 'rankScore', 'deathReason', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == uid && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64
+      && data.status is string && isValidStatus(data.status)
+      && data.statusPriority is int && data.statusPriority == expectedPriority(data.status)
+      && data.maxChapter is int && data.maxChapter >= 1 && data.maxChapter <= 6
+      && data.progressLabel is string && data.progressLabel.size() >= 1 && data.progressLabel.size() <= 80
+      && data.kills is int && data.kills >= 0 && data.kills <= 10000
+      && data.rankScore is int
+      && data.rankScore == (data.maxChapter * 10000000 + data.statusPriority * 1000000 + data.kills)
+      && data.deathReason is string && data.deathReason.size() <= 160
+      && data.updatedAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    // Connection probe document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Admin registry (read-only for self, writable only via Firebase Console / Admin SDK)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // Private Player Records (contains PII: email)
+    match /players/{playerId} {
+      allow get: if isValidId(playerId) && (isOwner(playerId) || isAdmin());
+      allow list: if isAdmin();
+
+      // Create: Authenticated verified owner starts strictly ALIVE at Chapter 1, atomically mirrored to leaderboard
+      allow create: if isVerifiedUser()
+        && isValidId(playerId)
+        && isOwner(playerId)
+        && isValidPlayer(incoming(), playerId)
+        && incoming().email == request.auth.token.email
+        && incoming().status == 'ALIVE'
+        && incoming().maxChapter == 1
+        && incoming().kills == 0
+        && incoming().deathReason == ''
+        && existsAfter(/databases/$(database)/documents/leaderboard/$(playerId));
+
+      // Update: Terminal state locked for normal users; Admin override allowed for vivexhere@gmail.com
+      allow update: if isVerifiedUser()
+        && isValidId(playerId)
+        && isValidPlayer(incoming(), playerId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && existsAfter(/databases/$(database)/documents/leaderboard/$(playerId))
+        && (
+          isAdmin()
+          || (
+            isOwner(playerId)
+            && existing().status == 'ALIVE'
+            && (
+              // Action: Advance checkpoint / record kills while still ALIVE
+              (
+                incoming().status == 'ALIVE'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName', 'maxChapter', 'progressLabel', 'kills', 'updatedAt'
+                ])
+                && incoming().maxChapter >= existing().maxChapter
+                && incoming().kills >= existing().kills
+              )
+              ||
+              // Action: Permanent Death Lock (DEAD)
+              (
+                incoming().status == 'DEAD'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'maxChapter', 'progressLabel', 'kills', 'deathReason', 'updatedAt'
+                ])
+                && incoming().maxChapter >= existing().maxChapter
+                && incoming().kills >= existing().kills
+                && incoming().deathReason.size() >= 1
+              )
+              ||
+              // Action: Sector-09 Escape Victory (ESCAPED)
+              (
+                incoming().status == 'ESCAPED'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'maxChapter', 'progressLabel', 'kills', 'deathReason', 'updatedAt'
+                ])
+                && incoming().maxChapter == 6
+                && incoming().kills >= existing().kills
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(playerId) && isAdmin();
+    }
+
+    // Public Non-PII Global Leaderboard Mirror
+    match /leaderboard/{playerId} {
+      allow get: if isValidId(playerId) && resource.data.rankScore >= 11000000;
+      allow list: if resource.data.rankScore >= 11000000;
+
+      allow create: if isVerifiedUser()
+        && isValidId(playerId)
+        && isOwner(playerId)
+        && isValidLeaderboardEntry(incoming(), playerId)
+        && getAfter(/databases/$(database)/documents/players/$(playerId)).data.status == incoming().status
+        && getAfter(/databases/$(database)/documents/players/$(playerId)).data.maxChapter == incoming().maxChapter
+        && getAfter(/databases/$(database)/documents/players/$(playerId)).data.kills == incoming().kills;
+
+      allow update: if isVerifiedUser()
+        && isValidId(playerId)
+        && isValidLeaderboardEntry(incoming(), playerId)
+        && incoming().uid == existing().uid
+        && (isOwner(playerId) || isAdmin())
+        && getAfter(/databases/$(database)/documents/players/$(playerId)).data.status == incoming().status
+        && getAfter(/databases/$(database)/documents/players/$(playerId)).data.maxChapter == incoming().maxChapter
+        && getAfter(/databases/$(database)/documents/players/$(playerId)).data.kills == incoming().kills
+        && (
+          isAdmin()
+          || (
+            existing().status == 'ALIVE'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'status', 'statusPriority', 'maxChapter',
+              'progressLabel', 'kills', 'rankScore', 'deathReason', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(playerId) && isAdmin();
+    }
+  }
+}
