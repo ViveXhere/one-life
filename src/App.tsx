@@ -47,6 +47,7 @@ const INITIAL_HUD: HudSnapshot = {
   objectiveText: 'LOCATE SECURITY KEYCARD IN SECTOR BAY',
   objectiveProgress: 0,
   isAimingAtEnemy: false,
+  isScoped: false,
   hitMarkerTimer: 0,
   damageFlash: 0,
   kills: 0,
@@ -77,6 +78,14 @@ function OneBreathApp() {
   const [adminBusy, setAdminBusy] = useState(false);
   const [storyTriggerId, setStoryTriggerId] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [lookSensitivity, setLookSensitivity] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('onebreath_look_sensitivity'));
+      return Number.isFinite(saved) && saved >= 0.4 && saved <= 3.8 ? saved : 1.65;
+    } catch {
+      return 1.65;
+    }
+  });
 
   // Refs for latest state inside Three.js engine callbacks
   const userRef = useRef<User | null>(null);
@@ -154,6 +163,7 @@ function OneBreathApp() {
       },
     });
 
+    engine.setLookSensitivity(lookSensitivity);
     engineRef.current = engine;
     return () => {
       engine.dispose();
@@ -320,6 +330,16 @@ function OneBreathApp() {
     setMuted(nextMuted);
   }, []);
 
+  const handleChangeSensitivity = useCallback((value: number) => {
+    setLookSensitivity(value);
+    engineRef.current?.setLookSensitivity(value);
+    try {
+      localStorage.setItem('onebreath_look_sensitivity', String(value));
+    } catch {
+      // Ignore storage failures in private browsers
+    }
+  }, []);
+
   // Admin-only overrides (strictly vivexhere@gmail.com)
   const handleAdminRevive = async () => {
     if (!user || !playerRecord || !isAdminEmail(user.email)) return;
@@ -411,6 +431,7 @@ function OneBreathApp() {
           isFullscreen={isFullscreen}
           storyTriggerId={storyTriggerId}
           onSetFiring={(active) => engineRef.current?.setFiring(active)}
+          onToggleScope={() => engineRef.current?.toggleScope()}
           onReload={() => engineRef.current?.reload()}
           onCycleWeapon={() => engineRef.current?.cycleWeaponLevel()}
           onPause={handlePause}
@@ -425,6 +446,8 @@ function OneBreathApp() {
       {phase === 'PAUSED' && (
         <PauseModal
           muted={muted}
+          lookSensitivity={lookSensitivity}
+          onChangeSensitivity={handleChangeSensitivity}
           onResume={handleResume}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onToggleMute={handleToggleMute}

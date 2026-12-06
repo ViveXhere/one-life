@@ -208,6 +208,9 @@ export class SectorFpsEngine {
   private footstepAccum = 0;
   private wasMovingLastFrame = false;
   private isAimingAtEnemy = false;
+  private isScoped = false;
+  private scopeAlpha = 0;
+  private lookSensitivity = 1.65;
   private lastHudEmit = 0;
   private popupSeq = 1;
   private damagePopups: InternalPopup[] = [];
@@ -443,7 +446,12 @@ export class SectorFpsEngine {
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
     document.addEventListener('mousemove', this.onMouseMove);
     this.renderer.domElement.addEventListener('mousedown', this.onCanvasMouseDown);
+    this.renderer.domElement.addEventListener('contextmenu', this.onCanvasContextMenu);
   }
+
+  private onCanvasContextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+  };
 
   private onResize = (): void => {
     if (this.disposed) return;
@@ -462,6 +470,7 @@ export class SectorFpsEngine {
     this.joyVecX = 0;
     this.joyVecY = 0;
     this.isFiringHeld = false;
+    this.isScoped = false;
   };
 
   private onWindowMouseUp = (e: MouseEvent): void => {
@@ -494,6 +503,8 @@ export class SectorFpsEngine {
     if (this.isPointerLocked && e.button === 0) {
       this.isFiringHeld = true;
       this.fire();
+    } else if (e.button === 2) {
+      this.toggleScope();
     }
   };
 
@@ -502,6 +513,7 @@ export class SectorFpsEngine {
     if (this.phase !== 'PLAYING') return;
     this.sound.unlock();
     if (e.code === 'KeyR') this.reload();
+    if (e.code === 'KeyQ' || e.code === 'ShiftLeft') this.toggleScope();
     if (e.code === 'Space' || e.code === 'KeyF') this.fire();
     if (e.code === 'Digit1') this.selectWeaponLevel(1);
     if (e.code === 'Digit2') this.selectWeaponLevel(2);
@@ -524,6 +536,7 @@ export class SectorFpsEngine {
       this.joyVecX = 0;
       this.joyVecY = 0;
       this.isFiringHeld = false;
+      this.isScoped = false;
       this.keys = {};
       if (this.isPointerLocked) {
         document.exitPointerLock?.();
@@ -533,6 +546,23 @@ export class SectorFpsEngine {
       this.sound.unlock();
       this.keys = {};
     }
+    this.emitHud(true);
+  }
+
+  public setLookSensitivity(value: number): void {
+    this.lookSensitivity = THREE.MathUtils.clamp(value, 0.4, 3.8);
+  }
+
+  public toggleScope(): void {
+    if (this.phase !== 'PLAYING') return;
+    this.isScoped = !this.isScoped;
+    this.sound.playEmptyClick();
+    this.emitHud(true);
+  }
+
+  public setScoped(active: boolean): void {
+    if (this.phase !== 'PLAYING') return;
+    this.isScoped = active;
     this.emitHud(true);
   }
 
@@ -616,10 +646,13 @@ export class SectorFpsEngine {
   }
 
   public applyLookDelta(dxRadians: number, dyRadians: number): void {
-    this.yaw -= dxRadians;
-    this.pitch = THREE.MathUtils.clamp(this.pitch - dyRadians, -1.25, 1.25);
-    this.lookSwayX = THREE.MathUtils.clamp(this.lookSwayX - dxRadians * 0.45, -0.045, 0.045);
-    this.lookSwayY = THREE.MathUtils.clamp(this.lookSwayY + dyRadians * 0.45, -0.035, 0.035);
+    const mult = this.lookSensitivity * (this.isScoped ? 0.55 : 1.0);
+    const sx = dxRadians * mult;
+    const sy = dyRadians * mult;
+    this.yaw -= sx;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - sy, -1.25, 1.25);
+    this.lookSwayX = THREE.MathUtils.clamp(this.lookSwayX - sx * 0.35, -0.045, 0.045);
+    this.lookSwayY = THREE.MathUtils.clamp(this.lookSwayY + sy * 0.35, -0.035, 0.035);
   }
 
   private clearCurrentLevel(): void {
@@ -720,7 +753,7 @@ export class SectorFpsEngine {
     const [wallMat, pillarMat, reactorMat, floorMat, bridgeMat, pathMat] =
       this.sharedLevelMaterials;
 
-    // Vast surrounding world base (ocean / jungle ravine / metro void / orbital abyss)
+    // Vast surrounding world base pushed well below platform bottoms (-2.6) to prevent Z-fighting
     const underGeo = new THREE.PlaneGeometry(280, 300);
     const underMat = new THREE.MeshStandardMaterial({
       color: lvl.biome.underfloorColor,
@@ -729,11 +762,11 @@ export class SectorFpsEngine {
     });
     const underfloor = new THREE.Mesh(underGeo, underMat);
     underfloor.rotation.x = -Math.PI / 2;
-    underfloor.position.set(0, -2.6, -4);
+    underfloor.position.set(0, -3.1, -4);
     this.levelGroup.add(underfloor);
     this.levelDisposables.push(underGeo, underMat);
 
-    // Multi-zone walkable platforms (courtyards, bridges, paths)
+    // Multi-zone walkable platforms (staggered micro-elevations eliminate seam Z-fighting/flickering)
     const railMat = new THREE.MeshStandardMaterial({
       color: lvl.biome.accentColor,
       emissive: lvl.biome.accentColor,
@@ -743,12 +776,21 @@ export class SectorFpsEngine {
     });
     this.levelDisposables.push(railMat);
 
-    for (const p of lvl.platforms) {
+    lvl.platforms.forEach((p, idx) => {
       const sx = p.maxX - p.minX;
       const sz = p.maxZ - p.minZ;
       const cx = (p.minX + p.maxX) * 0.5;
       const cz = (p.minZ + p.maxZ) * 0.5;
       const thickness = p.surface === 'BRIDGE' ? 0.55 : 2.6;
+      const baseTopY =
+        p.surface === 'BRIDGE'
+          ? 0.045
+          : p.surface === 'PATH' || p.surface === 'ROAD'
+            ? 0.028
+            : p.surface === 'DECK'
+              ? 0.014
+              : 0.0;
+      const topY = baseTopY + idx * 0.0025;
       const geo = new THREE.BoxGeometry(sx, thickness, sz);
       const mat =
         p.surface === 'BRIDGE'
@@ -757,7 +799,7 @@ export class SectorFpsEngine {
             ? pathMat
             : floorMat;
       const deck = new THREE.Mesh(geo, mat);
-      deck.position.set(cx, -thickness * 0.5, cz);
+      deck.position.set(cx, topY - thickness * 0.5, cz);
       deck.receiveShadow = true;
       this.levelGroup.add(deck);
       this.levelDisposables.push(geo);
@@ -767,22 +809,22 @@ export class SectorFpsEngine {
         if (longAlongZ) {
           const railGeo = new THREE.BoxGeometry(0.16, 0.75, Math.max(1, sz - 1.2));
           const railL = new THREE.Mesh(railGeo, railMat);
-          railL.position.set(p.minX + 0.12, 0.38, cz);
+          railL.position.set(p.minX + 0.14, topY + 0.38, cz);
           const railR = new THREE.Mesh(railGeo, railMat);
-          railR.position.set(p.maxX - 0.12, 0.38, cz);
+          railR.position.set(p.maxX - 0.14, topY + 0.38, cz);
           this.levelGroup.add(railL, railR);
           this.levelDisposables.push(railGeo);
         } else {
           const railGeo = new THREE.BoxGeometry(Math.max(1, sx - 1.2), 0.75, 0.16);
           const railN = new THREE.Mesh(railGeo, railMat);
-          railN.position.set(cx, 0.38, p.minZ + 0.12);
+          railN.position.set(cx, topY + 0.38, p.minZ + 0.14);
           const railS = new THREE.Mesh(railGeo, railMat);
-          railS.position.set(cx, 0.38, p.maxZ - 0.12);
+          railS.position.set(cx, topY + 0.38, p.maxZ - 0.14);
           this.levelGroup.add(railN, railS);
           this.levelDisposables.push(railGeo);
         }
       }
-    }
+    });
 
     // Overhead titanium hull arches only inside Orbital Spaceship hangars
     if (lvl.worldTheme === 'SPACESHIP') {
@@ -1037,6 +1079,7 @@ export class SectorFpsEngine {
     if (this.phase !== 'PLAYING') return;
     const maxMag = WEAPON_LEVELS[this.weaponLevel].magSize;
     if (this.isReloading || this.ammo >= maxMag || this.reserveAmmo <= 0) return;
+    this.isScoped = false;
     this.isReloading = true;
     this.reloadTimer = RELOAD_DURATION;
     this.sound.playReload();
@@ -1709,7 +1752,16 @@ export class SectorFpsEngine {
     _euler.set(this.pitch, this.yaw, this.strafeTilt, 'YXZ');
     this.camera.quaternion.setFromEuler(_euler);
 
-    // Authentic FPS viewmodel kinetics: look inertia, figure-8 sprint/walk bob, recoil blowback, reload & equip
+    // Smooth ADS Scope FOV zoom + optic alignment
+    const targetScope = this.isScoped && !this.isReloading ? 1 : 0;
+    this.scopeAlpha = THREE.MathUtils.damp(this.scopeAlpha, targetScope, 14, dt);
+    const targetFov = THREE.MathUtils.lerp(72, 42, this.scopeAlpha);
+    if (Math.abs(this.camera.fov - targetFov) > 0.03) {
+      this.camera.fov = targetFov;
+      this.camera.updateProjectionMatrix();
+    }
+
+    // Authentic FPS viewmodel kinetics: look inertia, figure-8 bob, recoil blowback, ADS, reload & equip
     this.recoilAmount = THREE.MathUtils.damp(this.recoilAmount, 0, 18, dt);
     this.recoilRoll = THREE.MathUtils.damp(this.recoilRoll, 0, 14, dt);
     this.lookSwayX = THREE.MathUtils.damp(this.lookSwayX, 0, 11, dt);
@@ -1725,8 +1777,12 @@ export class SectorFpsEngine {
       : 0;
     const reloadWave = this.isReloading ? Math.sin(reloadProgress * Math.PI) : 0;
 
-    // Magazine drop-and-insert + charging handle bolt blowback
+    // Magazine drop-and-insert + charging handle bolt blowback (preserving each gun's base coords)
     if (this.weapon.magMesh) {
+      if (this.weapon.magMesh.userData.baseY === undefined) {
+        this.weapon.magMesh.userData.baseY = this.weapon.magMesh.position.y;
+      }
+      const baseMagY = this.weapon.magMesh.userData.baseY as number;
       let magOffsetY = 0;
       if (this.isReloading) {
         if (reloadProgress < 0.42) {
@@ -1735,35 +1791,49 @@ export class SectorFpsEngine {
           magOffsetY = -(1 - (reloadProgress - 0.42) / 0.3) * 0.16;
         }
       }
-      this.weapon.magMesh.position.y = -0.118 + magOffsetY;
+      this.weapon.magMesh.position.y = baseMagY + magOffsetY;
     }
 
     if (this.weapon.boltMesh) {
+      if (this.weapon.boltMesh.userData.baseZ === undefined) {
+        this.weapon.boltMesh.userData.baseZ = this.weapon.boltMesh.position.z;
+      }
+      const baseBoltZ = this.weapon.boltMesh.userData.baseZ as number;
       let boltPull = 0;
       if (this.isReloading && reloadProgress >= 0.74 && reloadProgress <= 0.94) {
         boltPull = Math.sin(((reloadProgress - 0.74) / 0.2) * Math.PI) * 0.065;
       }
-      this.weapon.boltMesh.position.z = 0.16 + this.recoilAmount * 0.055 + boltPull;
+      this.weapon.boltMesh.position.z = baseBoltZ + this.recoilAmount * 0.055 + boltPull;
     }
 
+    const adsDamp = 1 - this.scopeAlpha * 0.72;
     const swayX =
-      Math.sin(this.breathePhase * 0.8) * 0.0035 +
-      Math.cos(this.walkBobPhase * 0.5) * 0.013 +
-      this.lookSwayX;
+      (Math.sin(this.breathePhase * 0.8) * 0.0035 +
+        Math.cos(this.walkBobPhase * 0.5) * 0.013 +
+        this.lookSwayX) *
+      adsDamp;
     const swayY =
-      Math.cos(this.breathePhase * 1.4) * 0.0035 +
-      Math.abs(Math.sin(this.walkBobPhase)) * 0.014 +
-      this.lookSwayY;
+      (Math.cos(this.breathePhase * 1.4) * 0.0035 +
+        Math.abs(Math.sin(this.walkBobPhase)) * 0.014 +
+        this.lookSwayY) *
+      adsDamp;
+
+    const hipX = 0.24;
+    const hipY = -0.21;
+    const hipZ = -0.43;
+    const adsX = 0.0;
+    const adsY = -0.07;
+    const adsZ = -0.31;
 
     this.weapon.root.position.set(
-      0.24 + swayX - reloadWave * 0.04,
-      -0.21 + swayY - reloadWave * 0.12 - equipDip,
-      -0.43 + this.recoilAmount * 0.088,
+      THREE.MathUtils.lerp(hipX, adsX, this.scopeAlpha) + swayX - reloadWave * 0.04,
+      THREE.MathUtils.lerp(hipY, adsY, this.scopeAlpha) + swayY - reloadWave * 0.12 - equipDip,
+      THREE.MathUtils.lerp(hipZ, adsZ, this.scopeAlpha) + this.recoilAmount * (0.088 * adsDamp),
     );
     this.weapon.gunPivot.rotation.set(
-      this.recoilAmount * 0.15 - reloadWave * 0.32 + equipPitch,
-      0.055 + reloadWave * 0.28 + this.lookSwayX * 1.6,
-      reloadWave * 0.46 + this.strafeTilt * 1.8 + this.recoilRoll,
+      this.recoilAmount * (0.15 * adsDamp) - reloadWave * 0.32 + equipPitch,
+      THREE.MathUtils.lerp(0.055, 0.0, this.scopeAlpha) + reloadWave * 0.28 + this.lookSwayX * 1.4 * adsDamp,
+      reloadWave * 0.46 + this.strafeTilt * 1.6 * adsDamp + this.recoilRoll * adsDamp,
     );
 
     if (this.muzzleFlashTimer > 0) {
@@ -1923,6 +1993,7 @@ export class SectorFpsEngine {
       objectiveText: obj.text,
       objectiveProgress: obj.progress,
       isAimingAtEnemy: this.isAimingAtEnemy,
+      isScoped: this.isScoped,
       hitMarkerTimer: this.hitMarkerTimer,
       damageFlash: this.damageFlash,
       kills: this.kills,
@@ -1958,6 +2029,7 @@ export class SectorFpsEngine {
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     document.removeEventListener('mousemove', this.onMouseMove);
     this.renderer.domElement.removeEventListener('mousedown', this.onCanvasMouseDown);
+    this.renderer.domElement.removeEventListener('contextmenu', this.onCanvasContextMenu);
 
     this.clearCurrentLevel();
     for (const m of this.sharedLevelMaterials) m.dispose();

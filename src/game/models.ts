@@ -936,7 +936,7 @@ export function buildSupplyPickup(kind: 'MEDKIT' | 'AMMO'): {
     new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.5, side: THREE.DoubleSide }),
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.03;
+  ring.position.y = 0.075;
 
   const light = new THREE.PointLight(accentHex, 2.8, 6.5);
   light.position.y = 1.0;
@@ -987,7 +987,7 @@ export function buildOverrideTerminal(screenTexture: THREE.CanvasTexture): {
   });
   const ringMesh = new THREE.Mesh(new THREE.RingGeometry(2.7, 2.96, 36), ringMat);
   ringMesh.rotation.x = -Math.PI / 2;
-  ringMesh.position.y = 0.03;
+  ringMesh.position.y = 0.075;
 
   const light = new THREE.PointLight(0xef4444, 4.2, 10);
   light.position.set(0, 1.8, 0.4);
@@ -1045,24 +1045,44 @@ export function buildExitPortal(isFinalSurfaceExit: boolean): {
 }
 
 /**
- * Realistic Right-Side First-Person Tactical Rifle + Gloved Hands & Forearms
- * Positioned on the right side of the screen (`x = +0.24`) with classic FPS posture.
+ * Realistic Right-Side First-Person Weapons — 4 Distinct 3D Weapon Models
+ * Tier 1: MK-18 Tactical Carbine
+ * Tier 2: VX-9 Compact PDW / SMG
+ * Tier 3: APEX-47 Heavy Assault Battle Rifle (ACOG Scope + Curved 7.62 Mag)
+ * Tier 4: HELIOS Electromagnetic Twin-Rail Rifle (Plasma Coils + Holographic Prism)
  */
 export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewModel {
   const root = new THREE.Group();
   root.position.set(0.24, -0.21, -0.43);
 
   const gunPivot = new THREE.Group();
-  gunPivot.rotation.y = 0.055; // Slight inward cant toward center crosshair
+  gunPivot.rotation.y = 0.055;
   root.add(gunPivot);
 
-  let gunMetalMat: THREE.MeshPhysicalMaterial | null = null;
-  let barrelSteelMat: THREE.MeshStandardMaterial | null = null;
-  let reticleMat: THREE.MeshBasicMaterial | null = null;
-  let railCoils: THREE.Group | null = null;
-  let heavyShroud: THREE.Mesh | null = null;
-  let magMesh: THREE.Object3D | undefined;
-  let boltMesh: THREE.Object3D | undefined;
+  const tierGroups: Partial<Record<WeaponLevelId, THREE.Group>> = {};
+  const tierMags: Partial<Record<WeaponLevelId, THREE.Object3D>> = {};
+  const tierBolts: Partial<Record<WeaponLevelId, THREE.Object3D>> = {};
+
+  const sleeveMat = new THREE.MeshStandardMaterial({
+    color: 0x1e222b,
+    roughness: 0.9,
+    metalness: 0.05,
+  });
+  const gloveMat = new THREE.MeshStandardMaterial({
+    color: 0x14161b,
+    roughness: 0.65,
+    metalness: 0.15,
+  });
+  const polymerMat = new THREE.MeshStandardMaterial({
+    color: 0x101218,
+    roughness: 0.85,
+    metalness: 0.12,
+  });
+  const opticGlassMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.25,
+  });
 
   const glbInst = registry?.instantiate('weapon');
   if (glbInst) {
@@ -1074,181 +1094,266 @@ export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewMod
     model.scale.multiplyScalar(0.58 / maxDim);
     gunPivot.add(model);
   } else {
-    // Realistic PBR Materials
-    gunMetalMat = new THREE.MeshPhysicalMaterial({
-      color: 0x242832,
-      roughness: 0.28,
-      metalness: 0.88,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.3,
-      envMapIntensity: 1.5,
-    });
-    barrelSteelMat = new THREE.MeshStandardMaterial({
-      color: 0x525d6e,
-      roughness: 0.19,
-      metalness: 0.95,
-      envMapIntensity: 1.6,
-    });
-    const polymerMat = new THREE.MeshStandardMaterial({
-      color: 0x101218,
-      roughness: 0.88,
-      metalness: 0.1,
-    });
-    const sleeveMat = new THREE.MeshStandardMaterial({
-      color: 0x1e222b,
-      roughness: 0.9,
-      metalness: 0.05,
-    });
-    const gloveMat = new THREE.MeshStandardMaterial({
-      color: 0x14161b,
-      roughness: 0.65,
-      metalness: 0.15,
-    });
-    reticleMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
-    const opticGlassMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.22,
-    });
-
-    // Beveled Milled Receiver via ExtrudeGeometry (realistic firearm profile)
-    const recShape = new THREE.Shape();
-    recShape.moveTo(-0.17, -0.028);
-    recShape.lineTo(0.17, -0.028);
-    recShape.lineTo(0.17, 0.026);
-    recShape.lineTo(0.12, 0.038);
-    recShape.lineTo(-0.15, 0.038);
-    recShape.lineTo(-0.17, 0.018);
-    recShape.closePath();
-    const recGeo = new THREE.ExtrudeGeometry(recShape, {
-      depth: 0.052,
-      bevelEnabled: true,
-      bevelThickness: 0.006,
-      bevelSize: 0.005,
-      bevelSegments: 2,
-    });
-    recGeo.rotateY(Math.PI / 2);
-    recGeo.translate(-0.026, 0, 0);
-    const receiver = new THREE.Mesh(recGeo, gunMetalMat);
-
-    // Lower receiver & magwell
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.044, 0.23), polymerMat);
-    lower.position.set(0, -0.046, 0.02);
-
-    // M-LOK Ventilated Handguard + Picatinny Top Rail Teeth
-    const handguard = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.26, 8), gunMetalMat);
-    handguard.rotation.x = Math.PI / 2;
-    handguard.position.set(0, 0.004, -0.28);
-
-    // Heavy Shroud Upgrade (Unlocked on Lv.3+)
-    heavyShroud = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.044, 0.24), barrelSteelMat);
-    heavyShroud.position.set(0, 0.006, -0.29);
-    heavyShroud.visible = false;
-
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.44), barrelSteelMat);
-    topRail.position.set(0, 0.044, -0.1);
-
-    // Fluted Steel Barrel + Stepped Tactical Suppressor (LatheGeometry)
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.14, 12), barrelSteelMat);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0.006, -0.44);
-
-    const supPts = [
-      new THREE.Vector2(0.0, 0.0),
-      new THREE.Vector2(0.022, 0.0),
-      new THREE.Vector2(0.025, 0.02),
-      new THREE.Vector2(0.025, 0.17),
-      new THREE.Vector2(0.018, 0.19),
-      new THREE.Vector2(0.012, 0.19),
-    ];
-    const supGeo = new THREE.LatheGeometry(supPts, 16);
-    supGeo.rotateX(-Math.PI / 2);
-    const suppressor = new THREE.Mesh(supGeo, gunMetalMat);
-    suppressor.position.set(0, 0.006, -0.48);
-
-    // Lv.4 HELIOS Arc-Plasma Coils along barrel
-    railCoils = new THREE.Group();
-    const coilMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
-    for (let i = 0; i < 3; i++) {
-      const stripL = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.012, 0.052), coilMat);
-      stripL.position.set(-0.034, 0.012, -0.2 - i * 0.075);
-      const stripR = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.012, 0.052), coilMat);
-      stripR.position.set(0.034, 0.012, -0.2 - i * 0.075);
-      railCoils.add(stripL, stripR);
-    }
-    railCoils.visible = false;
-
-    // EOTech-Style Holographic Reflex Sight + Crisp Reticle Ring
-    const opticHood = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.04, 0.072), gunMetalMat);
-    opticHood.position.set(0, 0.068, -0.02);
-    const opticGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.034, 0.026), opticGlassMat);
-    opticGlass.position.set(0, 0.068, -0.056);
-    const redRing = new THREE.Mesh(new THREE.RingGeometry(0.0055, 0.0072, 16), reticleMat);
-    redRing.position.set(0, 0.068, -0.03);
-    const redDot = new THREE.Mesh(new THREE.SphereGeometry(0.0018, 6, 6), reticleMat);
-    redDot.position.set(0, 0.068, -0.03);
-
-    // Curved PMAG Magazine, Charging Handle, Angled Foregrip, PEQ Laser Box
-    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.16, 0.068), polymerMat);
-    mag.position.set(0, -0.118, -0.055);
-    mag.rotation.x = -0.16;
-    magMesh = mag;
-
-    const chargingHandle = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.012, 0.022), barrelSteelMat);
-    chargingHandle.position.set(-0.01, 0.032, 0.16);
-    boltMesh = chargingHandle;
-
-    const foregrip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.095, 8), polymerMat);
-    foregrip.position.set(0, -0.068, -0.27);
-    foregrip.rotation.x = 0.22;
-
-    const peqBox = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.028, 0.088), polymerMat);
-    peqBox.position.set(-0.038, 0.006, -0.28);
-    const peqLaser = new THREE.Mesh(new THREE.SphereGeometry(0.005, 6, 6), reticleMat);
-    peqLaser.position.set(-0.038, 0.006, -0.326);
-
-    // Realistic Right-Handed First-Person Gloved Hands & Tactical Sleeves
-    const rightForearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.24, 6, 10), sleeveMat);
+    // Shared First-Person Gloved Hands & Forearms
+    const rightForearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.24, 6, 10), sleeveMat);
     rightForearm.position.set(0.075, -0.17, 0.22);
     rightForearm.rotation.set(1.12, -0.15, 0.32);
-    const rightHand = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.06, 6, 8), gloveMat);
+    const rightHand = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.06, 6, 8), gloveMat);
     rightHand.position.set(0.008, -0.095, 0.09);
     rightHand.rotation.x = 0.35;
 
-    const leftSupportArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.28, 6, 10), sleeveMat);
-    leftSupportArm.position.set(-0.145, -0.17, -0.11);
+    const leftSupportArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.28, 6, 10), sleeveMat);
+    leftSupportArm.position.set(-0.14, -0.17, -0.1);
     leftSupportArm.rotation.set(1.25, 0.32, -0.56);
-    const leftSupportHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), gloveMat);
-    leftSupportHand.position.set(-0.01, -0.075, -0.27);
+    const leftSupportHand = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), gloveMat);
+    leftSupportHand.position.set(-0.01, -0.075, -0.25);
 
-    gunPivot.add(
-      receiver,
-      lower,
-      handguard,
-      heavyShroud,
-      topRail,
-      barrel,
-      suppressor,
-      railCoils,
-      opticHood,
-      opticGlass,
-      redRing,
-      redDot,
-      mag,
-      chargingHandle,
-      foregrip,
-      peqBox,
-      peqLaser,
-      rightForearm,
-      rightHand,
-      leftSupportArm,
-      leftSupportHand,
-    );
+    gunPivot.add(rightForearm, rightHand, leftSupportArm, leftSupportHand);
+
+    // ========================================================
+    // TIER 1: MK-18 CARBINE (Classic Suppressed AR Carbine)
+    // ========================================================
+    {
+      const g1 = new THREE.Group();
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x262b36,
+        roughness: 0.28,
+        metalness: 0.88,
+        clearcoat: 0.25,
+      });
+      const steelMat = new THREE.MeshStandardMaterial({
+        color: 0x525d6e,
+        roughness: 0.2,
+        metalness: 0.94,
+      });
+      const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
+
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.068, 0.34), bodyMat);
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.044, 0.22), polymerMat);
+      lower.position.set(0, -0.045, 0.02);
+      const handguard = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.033, 0.25, 8), bodyMat);
+      handguard.rotation.x = Math.PI / 2;
+      handguard.position.set(0, 0.005, -0.28);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.14, 10), steelMat);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.006, -0.44);
+      const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.18, 12), bodyMat);
+      sup.rotation.x = Math.PI / 2;
+      sup.position.set(0, 0.006, -0.57);
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.042, 0.072), bodyMat);
+      hood.position.set(0, 0.065, -0.02);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.034, 0.026), opticGlassMat);
+      glass.position.set(0, 0.065, -0.057);
+      const redRing = new THREE.Mesh(new THREE.RingGeometry(0.0055, 0.0072, 16), dotMat);
+      redRing.position.set(0, 0.065, -0.03);
+
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.15, 0.064), polymerMat);
+      mag.position.set(0, -0.118, -0.055);
+      mag.rotation.x = -0.15;
+      const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.012, 0.022), steelMat);
+      bolt.position.set(-0.01, 0.03, 0.16);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.09, 8), polymerMat);
+      grip.position.set(0, -0.065, -0.26);
+      grip.rotation.x = 0.2;
+
+      g1.add(rec, lower, handguard, barrel, sup, hood, glass, redRing, mag, bolt, grip);
+      gunPivot.add(g1);
+      tierGroups[1] = g1;
+      tierMags[1] = mag;
+      tierBolts[1] = bolt;
+    }
+
+    // ========================================================
+    // TIER 2: VX-9 TACTICAL SMG (Compact PDW + Extended Stick Mag)
+    // ========================================================
+    {
+      const g2 = new THREE.Group();
+      g2.visible = false;
+      const smgBodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1e2d42,
+        roughness: 0.3,
+        metalness: 0.85,
+        clearcoat: 0.35,
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        roughness: 0.2,
+        metalness: 0.95,
+      });
+      const cyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      // Tall compact PDW upper + squared vented shroud
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.078, 0.32), smgBodyMat);
+      upper.position.set(0, 0.01, -0.06);
+      const shroud = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.064, 0.16), polymerMat);
+      shroud.position.set(0, 0.008, -0.28);
+      const shortBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.14, 10), chromeMat);
+      shortBarrel.rotation.x = Math.PI / 2;
+      shortBarrel.position.set(0, 0.008, -0.41);
+      const comp = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.044, 0.065), chromeMat);
+      comp.position.set(0, 0.008, -0.49);
+
+      // Side laser pods
+      const sidePodL = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.022, 0.12), cyanMat);
+      sidePodL.position.set(-0.036, 0.015, -0.25);
+      const sidePodR = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.022, 0.12), polymerMat);
+      sidePodR.position.set(0.036, 0.015, -0.25);
+
+      // Sleek tubular micro-dot optic
+      const opticTube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.07, 12), smgBodyMat);
+      opticTube.rotation.x = Math.PI / 2;
+      opticTube.position.set(0, 0.072, -0.04);
+      const reticle = new THREE.Mesh(new THREE.RingGeometry(0.005, 0.007, 16), cyanMat);
+      reticle.position.set(0, 0.072, -0.04);
+
+      // Slanted Extended 9MM Stick Mag
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.21, 0.042), chromeMat);
+      mag.position.set(0, -0.118, -0.11);
+      mag.rotation.x = -0.26;
+
+      // Side charging knob
+      const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.014, 0.022), chromeMat);
+      bolt.position.set(-0.015, 0.032, 0.04);
+
+      g2.add(upper, shroud, shortBarrel, comp, sidePodL, sidePodR, opticTube, reticle, mag, bolt);
+      gunPivot.add(g2);
+      tierGroups[2] = g2;
+      tierMags[2] = mag;
+      tierBolts[2] = bolt;
+    }
+
+    // ========================================================
+    // TIER 3: APEX-47 HEAVY RIFLE (Battle Rifle + ACOG + Banana Mag)
+    // ========================================================
+    {
+      const g3 = new THREE.Group();
+      g3.visible = false;
+      const bronzeMat = new THREE.MeshPhysicalMaterial({
+        color: 0x3b2f24,
+        roughness: 0.34,
+        metalness: 0.84,
+        clearcoat: 0.2,
+      });
+      const tanGripMat = new THREE.MeshStandardMaterial({
+        color: 0x926239,
+        roughness: 0.72,
+        metalness: 0.18,
+      });
+      const heavySteelMat = new THREE.MeshStandardMaterial({
+        color: 0x475569,
+        roughness: 0.25,
+        metalness: 0.92,
+      });
+      const amberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.076, 0.38), bronzeMat);
+      rec.position.set(0, 0.005, -0.02);
+      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.056, 0.28), tanGripMat);
+      handguard.position.set(0, 0.004, -0.32);
+      const gasTube = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 8), heavySteelMat);
+      gasTube.rotation.x = Math.PI / 2;
+      gasTube.position.set(0, 0.036, -0.31);
+      const longBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.28, 10), heavySteelMat);
+      longBarrel.rotation.x = Math.PI / 2;
+      longBarrel.position.set(0, 0.006, -0.55);
+      const brake = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.038, 0.085), heavySteelMat);
+      brake.position.set(0, 0.006, -0.71);
+
+      // Magnified ACOG Scope
+      const acogBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.15, 12), bronzeMat);
+      acogBody.rotation.x = Math.PI / 2;
+      acogBody.position.set(0, 0.074, -0.02);
+      const fiberTube = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 8), amberMat);
+      fiberTube.rotation.x = Math.PI / 2;
+      fiberTube.position.set(0, 0.105, -0.02);
+      const crosshairDot = new THREE.Mesh(new THREE.RingGeometry(0.0055, 0.0075, 16), amberMat);
+      crosshairDot.position.set(0, 0.074, -0.02);
+
+      // Curved 7.62 Banana Mag (two angled segments)
+      const mag = new THREE.Group();
+      mag.position.set(0, -0.118, -0.08);
+      const magTop = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.1, 0.068), polymerMat);
+      magTop.rotation.x = -0.12;
+      const magBot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.1, 0.066), polymerMat);
+      magBot.position.set(0, -0.085, -0.028);
+      magBot.rotation.x = -0.36;
+      mag.add(magTop, magBot);
+
+      const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.016, 0.028), heavySteelMat);
+      bolt.position.set(0.018, 0.022, 0.06);
+
+      g3.add(rec, handguard, gasTube, longBarrel, brake, acogBody, fiberTube, crosshairDot, mag, bolt);
+      gunPivot.add(g3);
+      tierGroups[3] = g3;
+      tierMags[3] = mag;
+      tierBolts[3] = bolt;
+    }
+
+    // ========================================================
+    // TIER 4: HELIOS RAIL-RIFLE (Twin-Rail Electromagnetic Accelerator)
+    // ========================================================
+    {
+      const g4 = new THREE.Group();
+      g4.visible = false;
+      const railBodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x131b29,
+        roughness: 0.22,
+        metalness: 0.92,
+        clearcoat: 0.45,
+      });
+      const titaniumMat = new THREE.MeshStandardMaterial({
+        color: 0x64748b,
+        roughness: 0.18,
+        metalness: 0.96,
+      });
+      const arcGlowMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.084, 0.36), railBodyMat);
+      chassis.position.set(0, 0.002, -0.04);
+
+      // Twin Parallel Magnetic Rail Prongs + Exposed Plasma Core
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.022, 0.48), titaniumMat);
+      topRail.position.set(0, 0.034, -0.44);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.022, 0.48), titaniumMat);
+      botRail.position.set(0, -0.022, -0.44);
+      const plasmaCore = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.46, 10), arcGlowMat);
+      plasmaCore.rotation.x = Math.PI / 2;
+      plasmaCore.position.set(0, 0.006, -0.43);
+
+      // Glowing Capacitor Ribs
+      for (let i = 0; i < 4; i++) {
+        const coilL = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.042, 0.036), arcGlowMat);
+        coilL.position.set(-0.03, 0.006, -0.28 - i * 0.09);
+        const coilR = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.042, 0.036), arcGlowMat);
+        coilR.position.set(0.03, 0.006, -0.28 - i * 0.09);
+        g4.add(coilL, coilR);
+      }
+
+      // Wide Holo-Prism Scope
+      const prismFrame = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.052, 0.11), railBodyMat);
+      prismFrame.position.set(0, 0.072, -0.04);
+      const prismGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.044, 0.034), opticGlassMat);
+      prismGlass.position.set(0, 0.072, -0.096);
+      const holoReticle = new THREE.Mesh(new THREE.RingGeometry(0.006, 0.0085, 6), arcGlowMat);
+      holoReticle.position.set(0, 0.072, -0.05);
+
+      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.14, 0.078), titaniumMat);
+      mag.position.set(0, -0.118, -0.06);
+      const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.016, 0.032), arcGlowMat);
+      bolt.position.set(0, 0.046, 0.1);
+
+      g4.add(chassis, topRail, botRail, plasmaCore, prismFrame, prismGlass, holoReticle, mag, bolt);
+      gunPivot.add(g4);
+      tierGroups[4] = g4;
+      tierMags[4] = mag;
+      tierBolts[4] = bolt;
+    }
   }
 
   // Additive Muzzle Flash Star + Dynamic PointLight
   const muzzleFlash = new THREE.Group();
-  muzzleFlash.position.set(0, 0.008, -0.7);
+  muzzleFlash.position.set(0, 0.008, -0.72);
   const flashMat = new THREE.MeshBasicMaterial({
     color: 0xffbe66,
     transparent: true,
@@ -1266,46 +1371,45 @@ export function buildWeaponViewModel(registry?: GlbAssetRegistry): WeaponViewMod
   gunPivot.add(muzzleFlash);
 
   const muzzleLight = new THREE.PointLight(0xff9442, 0, 8);
-  muzzleLight.position.set(0, 0.02, -0.72);
+  muzzleLight.position.set(0, 0.02, -0.74);
   gunPivot.add(muzzleLight);
 
-  const applyWeaponTier = (level: WeaponLevelId) => {
-    if (level === 1) {
-      gunMetalMat?.color.setHex(0x242832);
-      barrelSteelMat?.color.setHex(0x525d6e);
-      reticleMat?.color.setHex(0xff2233);
-      flashMat.color.setHex(0xffbe66);
-      muzzleLight.color.setHex(0xff9442);
-      if (heavyShroud) heavyShroud.visible = false;
-      if (railCoils) railCoils.visible = false;
-    } else if (level === 2) {
-      gunMetalMat?.color.setHex(0x1b2434);
-      barrelSteelMat?.color.setHex(0x64748b);
-      reticleMat?.color.setHex(0x38bdf8);
-      flashMat.color.setHex(0xbae6fd);
-      muzzleLight.color.setHex(0x38bdf8);
-      if (heavyShroud) heavyShroud.visible = false;
-      if (railCoils) railCoils.visible = false;
-    } else if (level === 3) {
-      gunMetalMat?.color.setHex(0x2d241c);
-      barrelSteelMat?.color.setHex(0xa17c3a);
-      reticleMat?.color.setHex(0xf59e0b);
-      flashMat.color.setHex(0xfde047);
-      muzzleLight.color.setHex(0xf59e0b);
-      if (heavyShroud) heavyShroud.visible = true;
-      if (railCoils) railCoils.visible = false;
-    } else {
-      gunMetalMat?.color.setHex(0x131822);
-      barrelSteelMat?.color.setHex(0x38bdf8);
-      reticleMat?.color.setHex(0x22d3ee);
-      flashMat.color.setHex(0x22d3ee);
-      muzzleLight.color.setHex(0x06b6d4);
-      if (heavyShroud) heavyShroud.visible = true;
-      if (railCoils) railCoils.visible = true;
-    }
+  const viewModel: WeaponViewModel = {
+    root,
+    gunPivot,
+    muzzleFlash,
+    muzzleLight,
+    magMesh: tierMags[1],
+    boltMesh: tierBolts[1],
+    applyWeaponTier: (level: WeaponLevelId) => {
+      ([1, 2, 3, 4] as WeaponLevelId[]).forEach((lvl) => {
+        const g = tierGroups[lvl];
+        if (g) g.visible = lvl === level;
+      });
+      viewModel.magMesh = tierMags[level];
+      viewModel.boltMesh = tierBolts[level];
+
+      if (level === 1) {
+        muzzleFlash.position.set(0, 0.006, -0.68);
+        flashMat.color.setHex(0xffbe66);
+        muzzleLight.color.setHex(0xff9442);
+      } else if (level === 2) {
+        muzzleFlash.position.set(0, 0.008, -0.56);
+        flashMat.color.setHex(0xbae6fd);
+        muzzleLight.color.setHex(0x38bdf8);
+      } else if (level === 3) {
+        muzzleFlash.position.set(0, 0.006, -0.78);
+        flashMat.color.setHex(0xfde047);
+        muzzleLight.color.setHex(0xf59e0b);
+      } else {
+        muzzleFlash.position.set(0, 0.006, -0.72);
+        flashMat.color.setHex(0x22d3ee);
+        muzzleLight.color.setHex(0x06b6d4);
+      }
+    },
   };
 
-  return { root, gunPivot, muzzleFlash, muzzleLight, magMesh, boltMesh, applyWeaponTier };
+  return viewModel;
 }
 
 /**

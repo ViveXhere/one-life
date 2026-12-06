@@ -199,14 +199,6 @@ export interface LevelConfig {
   exitPos: [number, number];
 }
 
-type MultiZoneLayoutId =
-  | 'CANOPY_TWIN_BRIDGES'
-  | 'CROSS_CENTRE_PLAZA'
-  | 'S_CURVE_VIADUCT'
-  | 'TRIPLE_LANE_SPAN'
-  | 'FREIGHTER_CONVOY_DECK'
-  | 'CITADEL_BOSS_SPAN';
-
 interface ArenaBlueprint {
   floorWidth: number;
   floorDepth: number;
@@ -228,83 +220,14 @@ interface ArenaBlueprint {
   pickupSlots: { x: number; z: number }[];
 }
 
-function buildMultiZoneBlueprint(
-  layout: MultiZoneLayoutId,
-  isBoss: boolean,
-  bossVariant: number,
-): ArenaBlueprint {
-  if (isBoss || layout === 'CITADEL_BOSS_SPAN') {
-    // Huge Multi-Bridge Grand Citadel Boss Colosseum (~64m x 104m)
-    const variant = bossVariant % 3;
-    return {
-      floorWidth: 64,
-      floorDepth: 104,
-      ceilingHeight: 9.0,
-      playerSpawn: [0, 44],
-      platforms: [
-        // South Staging Gate
-        { minX: -12, maxX: 12, minZ: 32, maxZ: 48, surface: 'GROUND' },
-        // Grand Entry Bridge over abyss/ocean/ravine
-        { minX: -4.2, maxX: 4.2, minZ: 13, maxZ: 33.5, surface: 'BRIDGE', hasRails: true },
-        // Central Boss Colosseum Plaza
-        { minX: -20, maxX: 20, minZ: -26, maxZ: 14.5, surface: 'DECK' },
-        // West Flanking Bridge & Balcony Path
-        { minX: -29, maxX: -18.5, minZ: -16, maxZ: 6, surface: 'BRIDGE', hasRails: true },
-        // East Flanking Bridge & Balcony Path
-        { minX: 18.5, maxX: 29, minZ: -16, maxZ: 6, surface: 'BRIDGE', hasRails: true },
-        // North Boss Exit Bridge
-        { minX: -4.5, maxX: 4.5, minZ: -41, maxZ: -24.5, surface: 'BRIDGE', hasRails: true },
-        // North Extraction Helipad / Portal Platform
-        { minX: -11, maxX: 11, minZ: -52, maxZ: -39.5, surface: 'PATH' },
-      ],
-      walls:
-        variant === 1
-          ? [
-              { minX: -12, maxX: -7, minZ: 4.5, maxZ: 6.2, height: 2.0, isPillar: true },
-              { minX: 7, maxX: 12, minZ: 4.5, maxZ: 6.2, height: 2.0, isPillar: true },
-              { minX: -13, maxX: -10.5, minZ: -10, maxZ: -7.5, height: 4.8, isPillar: true },
-              { minX: 10.5, maxX: 13, minZ: -10, maxZ: -7.5, height: 4.8, isPillar: true },
-              { minX: -2.6, maxX: 2.6, minZ: -8.5, maxZ: -5.5, height: 3.4, emissiveCrimson: true },
-            ]
-          : variant === 2
-            ? [
-                { minX: -4.2, maxX: 4.2, minZ: -2.5, maxZ: 0.5, height: 3.0, emissiveCrimson: true },
-                { minX: -13.5, maxX: -9.0, minZ: -13, maxZ: -10.5, height: 2.4, isPillar: true },
-                { minX: 9.0, maxX: 13.5, minZ: -13, maxZ: -10.5, height: 2.4, isPillar: true },
-                { minX: -13.5, maxX: -9.0, minZ: 3.5, maxZ: 5.5, height: 2.4, isPillar: true },
-                { minX: 9.0, maxX: 13.5, minZ: 3.5, maxZ: 5.5, height: 2.4, isPillar: true },
-              ]
-            : [
-                { minX: -9.5, maxX: -7.2, minZ: 2.5, maxZ: 4.8, height: 4.5, isPillar: true },
-                { minX: 7.2, maxX: 9.5, minZ: 2.5, maxZ: 4.8, height: 4.5, isPillar: true },
-                { minX: -9.5, maxX: -7.2, minZ: -14.5, maxZ: -12.2, height: 4.5, isPillar: true },
-                { minX: 7.2, maxX: 9.5, minZ: -14.5, maxZ: -12.2, height: 4.5, isPillar: true },
-                { minX: -2.5, maxX: 2.5, minZ: -11, maxZ: -8.5, height: 2.8, emissiveCrimson: true },
-              ],
-      keycardSpot: [0, -10],
-      terminalSpot: [0, -10],
-      relaySpots: [],
-      exitPos: [0, -47],
-      enemySlots: [
-        { x: 0, z: -19, px: 0, pz: -12, role: 'BOSS' },
-        { x: -15, z: -2, px: -24, pz: -2, role: 'RUSHER' },
-        { x: 15, z: -2, px: 24, pz: -2, role: 'DRONE' },
-        { x: -15, z: -21, role: 'SNIPER' },
-        { x: 15, z: -21, role: 'ENFORCER' },
-        { x: 0, z: 22, px: 0, pz: 15, role: 'FRONT' },
-      ],
-      pickupSlots: [
-        { x: -8.5, z: 36 },
-        { x: -24, z: -5 },
-        { x: 24, z: -5 },
-        { x: 0, z: -30 },
-      ],
-    };
-  }
-
-  switch (layout) {
-    case 'CANOPY_TWIN_BRIDGES':
-      // South Camp -> Dual Parallel Bridges -> Central Hub -> Skybridge -> North Compound (~48m x 106m)
+/**
+ * 10 Completely Distinct Multi-Zone Layouts (Slot 0..9)
+ * Every 10-level Act uses all 10 unique maps without any repetition.
+ */
+function buildUniqueActBlueprint(slotInAct: number): ArenaBlueprint {
+  switch (slotInAct) {
+    case 0:
+      // Map 1: Twin Canopy Bridges -> Central Island -> North Skybridge -> Extraction Yard
       return {
         floorWidth: 48,
         floorDepth: 106,
@@ -312,14 +235,10 @@ function buildMultiZoneBlueprint(
         playerSpawn: [0, 44],
         platforms: [
           { minX: -16, maxX: 16, minZ: 31, maxZ: 49, surface: 'GROUND' },
-          // Twin Bridges spanning over ravine/water
           { minX: -12.5, maxX: -6.5, minZ: 7, maxZ: 32.5, surface: 'BRIDGE', hasRails: true },
           { minX: 6.5, maxX: 12.5, minZ: 7, maxZ: 32.5, surface: 'BRIDGE', hasRails: true },
-          // Central Island Hub + East/West Outcroppings
           { minX: -17, maxX: 17, minZ: -13, maxZ: 8.5, surface: 'DECK' },
-          // Long Central Skybridge North
           { minX: -4.2, maxX: 4.2, minZ: -33, maxZ: -11.5, surface: 'BRIDGE', hasRails: true },
-          // North Command Zone
           { minX: -17, maxX: 17, minZ: -54, maxZ: -31.5, surface: 'PATH' },
         ],
         walls: [
@@ -353,25 +272,202 @@ function buildMultiZoneBlueprint(
         ],
       };
 
-    case 'CROSS_CENTRE_PLAZA':
-      // South Gate -> Central Bridge -> Main Crossroads Plaza + East/West Side Wings -> North Bridge -> Exit
+    case 1:
+      // Map 2: Winding S-Curve Viaduct across Gorge/Ocean/Freeway
       return {
-        floorWidth: 66,
+        floorWidth: 58,
+        floorDepth: 108,
+        ceilingHeight: 8.4,
+        playerSpawn: [-16, 44],
+        platforms: [
+          { minX: -24, maxX: -8, minZ: 32, maxZ: 50, surface: 'GROUND' },
+          { minX: -9.5, maxX: 18, minZ: 34, maxZ: 42, surface: 'BRIDGE', hasRails: true },
+          { minX: 11, maxX: 26, minZ: -2, maxZ: 43, surface: 'PATH' },
+          { minX: -18, maxX: 12.5, minZ: -5, maxZ: 3.5, surface: 'BRIDGE', hasRails: true },
+          { minX: -26, maxX: -10, minZ: -38, maxZ: 5, surface: 'DECK' },
+          { minX: -11.5, maxX: 15, minZ: -39, maxZ: -31, surface: 'BRIDGE', hasRails: true },
+          { minX: 4, maxX: 24, minZ: -54, maxZ: -29, surface: 'GROUND' },
+        ],
+        walls: [
+          { minX: 16.5, maxX: 20.5, minZ: 18, maxZ: 21, height: 2.6, isPillar: true },
+          { minX: 16.5, maxX: 20.5, minZ: 6, maxZ: 9, height: 2.6, isPillar: true },
+          { minX: -21, maxX: -16, minZ: -16, maxZ: -13, height: 2.8, isPillar: true },
+          { minX: -21, maxX: -16, minZ: -27, maxZ: -24, height: 2.8, isPillar: true },
+          { minX: 11, maxX: 15, minZ: -44, maxZ: -41, height: 2.2, isPillar: true },
+        ],
+        keycardSpot: [-18, -20],
+        terminalSpot: [18.5, 14],
+        relaySpots: [
+          [18.5, 28],
+          [-18, -10],
+          [14, -36],
+        ],
+        exitPos: [14, -49],
+        enemySlots: [
+          { x: 8, z: 38, px: 18, pz: 38, role: 'FRONT' },
+          { x: 18.5, z: 12, px: 18.5, pz: 1, role: 'RUSHER' },
+          { x: -4, z: -1, px: -14, pz: -1, role: 'DRONE' },
+          { x: -18, z: -22, px: -18, pz: -33, role: 'ENFORCER' },
+          { x: 8, z: -46, role: 'SNIPER' },
+          { x: 19, z: -42, px: 10, pz: -35, role: 'FLANK' },
+        ],
+        pickupSlots: [
+          { x: 20, z: 38 },
+          { x: -18, z: -2 },
+          { x: 19, z: -34 },
+        ],
+      };
+
+    case 2:
+      // Map 3: Three Parallel Bridges with Central Crosswalk Hub
+      return {
+        floorWidth: 54,
+        floorDepth: 106,
+        ceilingHeight: 8.6,
+        playerSpawn: [0, 44],
+        platforms: [
+          { minX: -22, maxX: 22, minZ: 31, maxZ: 50, surface: 'ROAD' },
+          { minX: -21, maxX: -14.5, minZ: -21, maxZ: 32.5, surface: 'PATH', hasRails: true },
+          { minX: -5, maxX: 5, minZ: -21, maxZ: 32.5, surface: 'BRIDGE', hasRails: true },
+          { minX: 14.5, maxX: 21, minZ: -21, maxZ: 32.5, surface: 'PATH', hasRails: true },
+          { minX: -21, maxX: 21, minZ: 1, maxZ: 9.5, surface: 'DECK' },
+          { minX: -22, maxX: 22, minZ: -54, maxZ: -19.5, surface: 'ROAD' },
+        ],
+        walls: [
+          { minX: -3.2, maxX: 3.2, minZ: 18, maxZ: 20, height: 1.8, isPillar: true },
+          { minX: -12, maxX: -8, minZ: 4, maxZ: 6.5, height: 2.2, isPillar: true },
+          { minX: 8, maxX: 12, minZ: 4, maxZ: 6.5, height: 2.2, isPillar: true },
+          { minX: -3.2, maxX: 3.2, minZ: -10, maxZ: -8, height: 1.8, isPillar: true },
+          { minX: -14, maxX: -9, minZ: -36, maxZ: -33, height: 3.2, isPillar: true },
+          { minX: 9, maxX: 14, minZ: -36, maxZ: -33, height: 3.2, isPillar: true },
+          { minX: -2.5, maxX: 2.5, minZ: -32, maxZ: -29, height: 3.0, emissiveCrimson: true },
+        ],
+        keycardSpot: [-17.5, 5],
+        terminalSpot: [0, 5],
+        relaySpots: [
+          [-17.5, 5],
+          [17.5, 5],
+          [0, -28],
+        ],
+        exitPos: [0, -49],
+        enemySlots: [
+          { x: 0, z: 14, px: 0, pz: 24, role: 'FRONT' },
+          { x: -17.5, z: 14, px: -17.5, pz: -8, role: 'RUSHER' },
+          { x: 17.5, z: 14, px: 17.5, pz: -8, role: 'DRONE' },
+          { x: 0, z: -24, px: 8, pz: -24, role: 'ENFORCER' },
+          { x: -15, z: -45, role: 'SNIPER' },
+          { x: 15, z: -45, role: 'SNIPER' },
+        ],
+        pickupSlots: [
+          { x: -17, z: 38 },
+          { x: 17, z: 5 },
+          { x: 0, z: -40 },
+        ],
+      };
+
+    case 3:
+      // Map 4: Dual Port & Starboard Gangways -> Mid Yard -> Fore Bridge
+      return {
+        floorWidth: 52,
+        floorDepth: 110,
+        ceilingHeight: 9.0,
+        playerSpawn: [0, 45],
+        platforms: [
+          { minX: -16, maxX: 16, minZ: 33, maxZ: 51, surface: 'DECK' },
+          { minX: -14.5, maxX: -8, minZ: 9, maxZ: 34.5, surface: 'BRIDGE', hasRails: true },
+          { minX: 8, maxX: 14.5, minZ: 9, maxZ: 34.5, surface: 'BRIDGE', hasRails: true },
+          { minX: -20, maxX: 20, minZ: -20, maxZ: 10.5, surface: 'DECK' },
+          { minX: -4.5, maxX: 4.5, minZ: -38, maxZ: -18.5, surface: 'BRIDGE', hasRails: true },
+          { minX: -15, maxX: 15, minZ: -55, maxZ: -36.5, surface: 'PATH' },
+        ],
+        walls: [
+          { minX: -13, maxX: -5, minZ: -4, maxZ: 2.5, height: 3.1, isPillar: true },
+          { minX: 5, maxX: 13, minZ: -4, maxZ: 2.5, height: 3.1, isPillar: true },
+          { minX: -6, maxX: 6, minZ: -14, maxZ: -9.5, height: 3.1, isPillar: true },
+          { minX: -10, maxX: -6.5, minZ: -44, maxZ: -41, height: 2.4, isPillar: true },
+          { minX: 6.5, maxX: 10, minZ: -44, maxZ: -41, height: 2.4, isPillar: true },
+        ],
+        keycardSpot: [15.5, -9],
+        terminalSpot: [0, -5],
+        relaySpots: [
+          [-15.5, -5],
+          [15.5, -5],
+          [0, -40],
+        ],
+        exitPos: [0, -50],
+        enemySlots: [
+          { x: -11, z: 22, px: -11, pz: 12, role: 'FRONT' },
+          { x: 11, z: 22, px: 11, pz: 12, role: 'RUSHER' },
+          { x: 0, z: -1, px: 0, pz: 6, role: 'DRONE' },
+          { x: 0, z: -27, px: 0, pz: -35, role: 'ENFORCER' },
+          { x: -11, z: -48, role: 'SNIPER' },
+          { x: 11, z: -48, role: 'SNIPER' },
+        ],
+        pickupSlots: [
+          { x: 10, z: 39 },
+          { x: -16, z: -12 },
+          { x: 10, z: -39 },
+        ],
+      };
+
+    case 4:
+      // Map 5 (Mid-Act Boss): South Gate Bridge -> Grand Boss Colosseum + West/East Balconies
+      return {
+        floorWidth: 64,
+        floorDepth: 104,
+        ceilingHeight: 9.0,
+        playerSpawn: [0, 44],
+        platforms: [
+          { minX: -12, maxX: 12, minZ: 32, maxZ: 48, surface: 'GROUND' },
+          { minX: -4.2, maxX: 4.2, minZ: 13, maxZ: 33.5, surface: 'BRIDGE', hasRails: true },
+          { minX: -20, maxX: 20, minZ: -26, maxZ: 14.5, surface: 'DECK' },
+          { minX: -29, maxX: -18.5, minZ: -16, maxZ: 6, surface: 'BRIDGE', hasRails: true },
+          { minX: 18.5, maxX: 29, minZ: -16, maxZ: 6, surface: 'BRIDGE', hasRails: true },
+          { minX: -4.5, maxX: 4.5, minZ: -41, maxZ: -24.5, surface: 'BRIDGE', hasRails: true },
+          { minX: -11, maxX: 11, minZ: -52, maxZ: -39.5, surface: 'PATH' },
+        ],
+        walls: [
+          { minX: -12, maxX: -7, minZ: 4.5, maxZ: 6.2, height: 2.0, isPillar: true },
+          { minX: 7, maxX: 12, minZ: 4.5, maxZ: 6.2, height: 2.0, isPillar: true },
+          { minX: -13, maxX: -10.5, minZ: -10, maxZ: -7.5, height: 4.8, isPillar: true },
+          { minX: 10.5, maxX: 13, minZ: -10, maxZ: -7.5, height: 4.8, isPillar: true },
+          { minX: -2.6, maxX: 2.6, minZ: -8.5, maxZ: -5.5, height: 3.4, emissiveCrimson: true },
+        ],
+        keycardSpot: [0, -10],
+        terminalSpot: [0, -10],
+        relaySpots: [],
+        exitPos: [0, -47],
+        enemySlots: [
+          { x: 0, z: -19, px: 0, pz: -12, role: 'BOSS' },
+          { x: -15, z: -2, px: -24, pz: -2, role: 'RUSHER' },
+          { x: 15, z: -2, px: 24, pz: -2, role: 'DRONE' },
+          { x: -15, z: -21, role: 'SNIPER' },
+          { x: 15, z: -21, role: 'ENFORCER' },
+          { x: 0, z: 22, px: 0, pz: 15, role: 'FRONT' },
+        ],
+        pickupSlots: [
+          { x: -8.5, z: 36 },
+          { x: -24, z: -5 },
+          { x: 24, z: -5 },
+          { x: 0, z: -30 },
+        ],
+      };
+
+    case 5:
+      // Map 6: Grand Cross-Valley Hub with East & West Outpost Wings
+      return {
+        floorWidth: 68,
         floorDepth: 108,
         ceilingHeight: 8.8,
         playerSpawn: [0, 46],
         platforms: [
           { minX: -13, maxX: 13, minZ: 34, maxZ: 50, surface: 'GROUND' },
           { minX: -4.2, maxX: 4.2, minZ: 12, maxZ: 35.5, surface: 'BRIDGE', hasRails: true },
-          // Grand Central Plaza
           { minX: -17, maxX: 17, minZ: -12, maxZ: 13.5, surface: 'DECK' },
-          // West Wing Bridge & Side Plaza
           { minX: -32, maxX: -15.5, minZ: -4.5, maxZ: 4.5, surface: 'BRIDGE', hasRails: true },
           { minX: -34, maxX: -24, minZ: -14, maxZ: 12, surface: 'PATH' },
-          // East Wing Bridge & Side Plaza
           { minX: 15.5, maxX: 32, minZ: -4.5, maxZ: 4.5, surface: 'BRIDGE', hasRails: true },
           { minX: 24, maxX: 34, minZ: -14, maxZ: 12, surface: 'PATH' },
-          // North Approach Bridge & Terminal
           { minX: -4.2, maxX: 4.2, minZ: -35, maxZ: -10.5, surface: 'BRIDGE', hasRails: true },
           { minX: -14, maxX: 14, minZ: -54, maxZ: -33.5, surface: 'GROUND' },
         ],
@@ -407,159 +503,196 @@ function buildMultiZoneBlueprint(
         ],
       };
 
-    case 'S_CURVE_VIADUCT':
-      // Winding Canyon / Overpass Bridges: West Pier -> East Deck -> West Upper Deck -> North Portal
+    case 6:
+      // Map 7: Diamond Split Gorge — Wide Left/Right Loop Bridges Around Central Void
       return {
-        floorWidth: 58,
+        floorWidth: 62,
         floorDepth: 108,
-        ceilingHeight: 8.4,
-        playerSpawn: [-16, 44],
-        platforms: [
-          // South-West Landing
-          { minX: -24, maxX: -8, minZ: 32, maxZ: 50, surface: 'GROUND' },
-          // South Cross-Bridge to East
-          { minX: -9.5, maxX: 18, minZ: 34, maxZ: 42, surface: 'BRIDGE', hasRails: true },
-          // East Mid-Span Path
-          { minX: 11, maxX: 26, minZ: -2, maxZ: 43, surface: 'PATH' },
-          // Mid Cross-Canyon Bridge to West
-          { minX: -18, maxX: 12.5, minZ: -5, maxZ: 3.5, surface: 'BRIDGE', hasRails: true },
-          // West Upper Courtyard
-          { minX: -26, maxX: -10, minZ: -38, maxZ: 5, surface: 'DECK' },
-          // North Crossing Bridge to Exit
-          { minX: -11.5, maxX: 15, minZ: -39, maxZ: -31, surface: 'BRIDGE', hasRails: true },
-          // North-East Extraction Pad
-          { minX: 4, maxX: 24, minZ: -54, maxZ: -29, surface: 'GROUND' },
-        ],
-        walls: [
-          { minX: 16.5, maxX: 20.5, minZ: 18, maxZ: 21, height: 2.6, isPillar: true },
-          { minX: 16.5, maxX: 20.5, minZ: 6, maxZ: 9, height: 2.6, isPillar: true },
-          { minX: -21, maxX: -16, minZ: -16, maxZ: -13, height: 2.8, isPillar: true },
-          { minX: -21, maxX: -16, minZ: -27, maxZ: -24, height: 2.8, isPillar: true },
-          { minX: 11, maxX: 15, minZ: -44, maxZ: -41, height: 2.2, isPillar: true },
-        ],
-        keycardSpot: [-18, -20],
-        terminalSpot: [18.5, 14],
-        relaySpots: [
-          [18.5, 28],
-          [-18, -10],
-          [14, -36],
-        ],
-        exitPos: [14, -49],
-        enemySlots: [
-          { x: 8, z: 38, px: 18, pz: 38, role: 'FRONT' },
-          { x: 18.5, z: 12, px: 18.5, pz: 1, role: 'RUSHER' },
-          { x: -4, z: -1, px: -14, pz: -1, role: 'DRONE' },
-          { x: -18, z: -22, px: -18, pz: -33, role: 'ENFORCER' },
-          { x: 8, z: -46, role: 'SNIPER' },
-          { x: 19, z: -42, px: 10, pz: -35, role: 'FLANK' },
-        ],
-        pickupSlots: [
-          { x: 20, z: 38 },
-          { x: -18, z: -2 },
-          { x: 19, z: -34 },
-        ],
-      };
-
-    case 'TRIPLE_LANE_SPAN':
-      // 3 Long Bridges Side-by-Side (Highway + Twin Sidewalks) with Mid Crosswalk (~54m x 106m)
-      return {
-        floorWidth: 54,
-        floorDepth: 106,
         ceilingHeight: 8.6,
-        playerSpawn: [0, 44],
+        playerSpawn: [0, 45],
         platforms: [
-          { minX: -22, maxX: 22, minZ: 31, maxZ: 50, surface: 'ROAD' },
-          // West Sidewalk Bridge
-          { minX: -21, maxX: -14.5, minZ: -21, maxZ: 32.5, surface: 'PATH', hasRails: true },
-          // Center Highway Bridge
-          { minX: -5, maxX: 5, minZ: -21, maxZ: 32.5, surface: 'BRIDGE', hasRails: true },
-          // East Catwalk Bridge
-          { minX: 14.5, maxX: 21, minZ: -21, maxZ: 32.5, surface: 'PATH', hasRails: true },
-          // Mid Cross-Bridge Linking All 3 Lanes
-          { minX: -21, maxX: 21, minZ: 1, maxZ: 9.5, surface: 'DECK' },
-          // North Plaza Crossroads
-          { minX: -22, maxX: 22, minZ: -54, maxZ: -19.5, surface: 'ROAD' },
+          { minX: -14, maxX: 14, minZ: 33, maxZ: 50, surface: 'GROUND' },
+          // Split East & West Entry Spans
+          { minX: -28, maxX: -12, minZ: 22, maxZ: 35, surface: 'BRIDGE', hasRails: true },
+          { minX: 12, maxX: 28, minZ: 22, maxZ: 35, surface: 'BRIDGE', hasRails: true },
+          // Long Outer Wing Islands
+          { minX: -30, maxX: -18, minZ: -20, maxZ: 24, surface: 'DECK' },
+          { minX: 18, maxX: 30, minZ: -20, maxZ: 24, surface: 'DECK' },
+          // Mid Diamond Cross-Bridge
+          { minX: -20, maxX: 20, minZ: -4, maxZ: 4, surface: 'BRIDGE', hasRails: true },
+          // Converging North Spans
+          { minX: -28, maxX: -12, minZ: -34, maxZ: -18, surface: 'BRIDGE', hasRails: true },
+          { minX: 12, maxX: 28, minZ: -34, maxZ: -18, surface: 'BRIDGE', hasRails: true },
+          // North Citadel Gate
+          { minX: -16, maxX: 16, minZ: -54, maxZ: -32, surface: 'PATH' },
         ],
         walls: [
-          { minX: -3.2, maxX: 3.2, minZ: 18, maxZ: 20, height: 1.8, isPillar: true },
-          { minX: -12, maxX: -8, minZ: 4, maxZ: 6.5, height: 2.2, isPillar: true },
-          { minX: 8, maxX: 12, minZ: 4, maxZ: 6.5, height: 2.2, isPillar: true },
-          { minX: -3.2, maxX: 3.2, minZ: -10, maxZ: -8, height: 1.8, isPillar: true },
-          { minX: -14, maxX: -9, minZ: -36, maxZ: -33, height: 3.2, isPillar: true },
-          { minX: 9, maxX: 14, minZ: -36, maxZ: -33, height: 3.2, isPillar: true },
-          { minX: -2.5, maxX: 2.5, minZ: -32, maxZ: -29, height: 3.0, emissiveCrimson: true },
+          { minX: -26, maxX: -22, minZ: 8, maxZ: 11, height: 2.6, isPillar: true },
+          { minX: 22, maxX: 26, minZ: 8, maxZ: 11, height: 2.6, isPillar: true },
+          { minX: -26, maxX: -22, minZ: -11, maxZ: -8, height: 2.6, isPillar: true },
+          { minX: 22, maxX: 26, minZ: -11, maxZ: -8, height: 2.6, isPillar: true },
+          { minX: -3, maxX: 3, minZ: -41, maxZ: -38, height: 3.0, emissiveCrimson: true },
         ],
-        keycardSpot: [-17.5, 5],
-        terminalSpot: [0, 5],
+        keycardSpot: [-24, 0],
+        terminalSpot: [0, 0],
         relaySpots: [
-          [-17.5, 5],
-          [17.5, 5],
-          [0, -28],
+          [-24, 0],
+          [24, 0],
+          [0, -35],
         ],
         exitPos: [0, -49],
         enemySlots: [
-          { x: 0, z: 14, px: 0, pz: 24, role: 'FRONT' },
-          { x: -17.5, z: 14, px: -17.5, pz: -8, role: 'RUSHER' },
-          { x: 17.5, z: 14, px: 17.5, pz: -8, role: 'DRONE' },
-          { x: 0, z: -24, px: 8, pz: -24, role: 'ENFORCER' },
-          { x: -15, z: -45, role: 'SNIPER' },
-          { x: 15, z: -45, role: 'SNIPER' },
+          { x: -24, z: 16, px: -24, pz: 2, role: 'FRONT' },
+          { x: 24, z: 16, px: 24, pz: 2, role: 'RUSHER' },
+          { x: 0, z: 0, px: -12, pz: 0, role: 'DRONE' },
+          { x: -24, z: -15, px: -14, pz: -28, role: 'ENFORCER' },
+          { x: -11, z: -46, role: 'SNIPER' },
+          { x: 11, z: -46, role: 'SNIPER' },
         ],
         pickupSlots: [
-          { x: -17, z: 38 },
-          { x: 17, z: 5 },
-          { x: 0, z: -40 },
+          { x: -9, z: 39 },
+          { x: 24, z: 0 },
+          { x: 9, z: -38 },
         ],
       };
 
-    case 'FREIGHTER_CONVOY_DECK':
-    default:
-      // Cargo Ship / Starship Hangar Deck: Stern Deck -> Dual Steel Gangways -> Container Yard -> Fore Bridge -> Bow Helipad
+    case 7:
+      // Map 8: Double-Cross Overpass (South-East -> Center -> North-West -> North-East)
       return {
-        floorWidth: 52,
+        floorWidth: 60,
         floorDepth: 110,
-        ceilingHeight: 9.0,
-        playerSpawn: [0, 45],
+        ceilingHeight: 8.5,
+        playerSpawn: [16, 44],
         platforms: [
-          { minX: -16, maxX: 16, minZ: 33, maxZ: 51, surface: 'DECK' },
-          // Port & Starboard Steel Gangways
-          { minX: -14.5, maxX: -8, minZ: 9, maxZ: 34.5, surface: 'BRIDGE', hasRails: true },
-          { minX: 8, maxX: 14.5, minZ: 9, maxZ: 34.5, surface: 'BRIDGE', hasRails: true },
-          // Mid-Ship Container Yard (Wide Deck with Shipping Containers / Bulkheads)
-          { minX: -20, maxX: 20, minZ: -20, maxZ: 10.5, surface: 'DECK' },
-          // Fore Command Bridge
-          { minX: -4.5, maxX: 4.5, minZ: -38, maxZ: -18.5, surface: 'BRIDGE', hasRails: true },
-          // Bow Helipad / Extraction Deck
-          { minX: -15, maxX: 15, minZ: -55, maxZ: -36.5, surface: 'PATH' },
+          { minX: 6, maxX: 24, minZ: 32, maxZ: 50, surface: 'ROAD' },
+          { minX: -14, maxX: 8, minZ: 28, maxZ: 36, surface: 'BRIDGE', hasRails: true },
+          { minX: -24, maxX: -4, minZ: 6, maxZ: 32, surface: 'DECK' },
+          { minX: -6, maxX: 20, minZ: 2, maxZ: 10, surface: 'BRIDGE', hasRails: true },
+          { minX: 8, maxX: 26, minZ: -26, maxZ: 8, surface: 'PATH' },
+          { minX: -18, maxX: 10, minZ: -30, maxZ: -22, surface: 'BRIDGE', hasRails: true },
+          { minX: -24, maxX: 8, minZ: -55, maxZ: -28, surface: 'GROUND' },
         ],
         walls: [
-          // Large Container / Cargo blocks leaving wide flank alleys
-          { minX: -13, maxX: -5, minZ: -4, maxZ: 2.5, height: 3.1, isPillar: true },
-          { minX: 5, maxX: 13, minZ: -4, maxZ: 2.5, height: 3.1, isPillar: true },
-          { minX: -6, maxX: 6, minZ: -14, maxZ: -9.5, height: 3.1, isPillar: true },
-          { minX: -10, maxX: -6.5, minZ: -44, maxZ: -41, height: 2.4, isPillar: true },
-          { minX: 6.5, maxX: 10, minZ: -44, maxZ: -41, height: 2.4, isPillar: true },
+          { minX: -17, maxX: -12, minZ: 17, maxZ: 20, height: 2.8, isPillar: true },
+          { minX: 15, maxX: 19, minZ: -12, maxZ: -9, height: 2.8, isPillar: true },
+          { minX: -14, maxX: -9, minZ: -42, maxZ: -39, height: 2.6, isPillar: true },
+          { minX: -2, maxX: 2, minZ: -39, maxZ: -36, height: 3.2, emissiveCrimson: true },
         ],
-        keycardSpot: [15.5, -9],
-        terminalSpot: [0, -5],
+        keycardSpot: [17, -4],
+        terminalSpot: [-14, 14],
         relaySpots: [
-          [-15.5, -5],
-          [15.5, -5],
-          [0, -40],
+          [-14, 14],
+          [17, -16],
+          [-6, -34],
         ],
-        exitPos: [0, -50],
+        exitPos: [-8, -50],
         enemySlots: [
-          { x: -11, z: 22, px: -11, pz: 12, role: 'FRONT' },
-          { x: 11, z: 22, px: 11, pz: 12, role: 'RUSHER' },
-          { x: 0, z: -1, px: 0, pz: 6, role: 'DRONE' },
-          { x: 0, z: -27, px: 0, pz: -35, role: 'ENFORCER' },
-          { x: -11, z: -48, role: 'SNIPER' },
-          { x: 11, z: -48, role: 'SNIPER' },
+          { x: -4, z: 32, px: -12, pz: 32, role: 'FRONT' },
+          { x: -14, z: 22, px: -14, pz: 10, role: 'RUSHER' },
+          { x: 17, z: -2, px: 17, pz: -18, role: 'DRONE' },
+          { x: -4, z: -26, px: -14, pz: -26, role: 'ENFORCER' },
+          { x: -18, z: -48, role: 'SNIPER' },
+          { x: 3, z: -46, px: -5, pz: -41, role: 'FLANK' },
         ],
         pickupSlots: [
-          { x: 10, z: 39 },
-          { x: -16, z: -12 },
-          { x: 10, z: -39 },
+          { x: 10, z: 38 },
+          { x: -14, z: 24 },
+          { x: 17, z: -20 },
+        ],
+      };
+
+    case 8:
+      // Map 9: Fortified Causeway & Twin Outer Choke Catwalks
+      return {
+        floorWidth: 56,
+        floorDepth: 112,
+        ceilingHeight: 8.8,
+        playerSpawn: [0, 47],
+        platforms: [
+          { minX: -18, maxX: 18, minZ: 34, maxZ: 52, surface: 'GROUND' },
+          // Central Broad Fortified Causeway
+          { minX: -7, maxX: 7, minZ: -20, maxZ: 36, surface: 'ROAD', hasRails: true },
+          // Outer Flanking Catwalks joined mid-way
+          { minX: -24, maxX: -17, minZ: -12, maxZ: 28, surface: 'BRIDGE', hasRails: true },
+          { minX: 17, maxX: 24, minZ: -12, maxZ: 28, surface: 'BRIDGE', hasRails: true },
+          { minX: -24, maxX: 24, minZ: 18, maxZ: 25, surface: 'BRIDGE' },
+          { minX: -24, maxX: 24, minZ: -6, maxZ: 1, surface: 'BRIDGE' },
+          // North Citadel Yard
+          { minX: -18, maxX: 18, minZ: -56, maxZ: -18, surface: 'DECK' },
+        ],
+        walls: [
+          { minX: -3.5, maxX: 3.5, minZ: 10, maxZ: 12.5, height: 2.1, isPillar: true },
+          { minX: -3.5, maxX: 3.5, minZ: -14, maxZ: -11.5, height: 2.1, isPillar: true },
+          { minX: -13, maxX: -8, minZ: -35, maxZ: -32, height: 3.2, isPillar: true },
+          { minX: 8, maxX: 13, minZ: -35, maxZ: -32, height: 3.2, isPillar: true },
+          { minX: -2.4, maxX: 2.4, minZ: -31, maxZ: -28, height: 3.4, emissiveCrimson: true },
+        ],
+        keycardSpot: [-20.5, 8],
+        terminalSpot: [0, -2.5],
+        relaySpots: [
+          [-20.5, 8],
+          [20.5, 8],
+          [0, -24],
+        ],
+        exitPos: [0, -51],
+        enemySlots: [
+          { x: 0, z: 22, px: 0, pz: 15, role: 'FRONT' },
+          { x: -20.5, z: 14, px: -20.5, pz: -2, role: 'RUSHER' },
+          { x: 20.5, z: 14, px: 20.5, pz: -2, role: 'DRONE' },
+          { x: 0, z: -22, px: 8, pz: -22, role: 'ENFORCER' },
+          { x: -14, z: -48, role: 'SNIPER' },
+          { x: 14, z: -48, role: 'SNIPER' },
+        ],
+        pickupSlots: [
+          { x: -12, z: 40 },
+          { x: 20.5, z: 21 },
+          { x: 0, z: -42 },
+        ],
+      };
+
+    case 9:
+    default:
+      // Map 10 (Act Finale Boss Citadel): Twin Entry Bridges -> Huge Dual-Tier Boss Plaza -> Twin North Spans -> Summit Exit
+      return {
+        floorWidth: 68,
+        floorDepth: 112,
+        ceilingHeight: 9.4,
+        playerSpawn: [0, 47],
+        platforms: [
+          { minX: -16, maxX: 16, minZ: 34, maxZ: 52, surface: 'GROUND' },
+          { minX: -12, maxX: -5, minZ: 14, maxZ: 35.5, surface: 'BRIDGE', hasRails: true },
+          { minX: 5, maxX: 12, minZ: 14, maxZ: 35.5, surface: 'BRIDGE', hasRails: true },
+          { minX: -24, maxX: 24, minZ: -26, maxZ: 15.5, surface: 'DECK' },
+          { minX: -33, maxX: -22.5, minZ: -14, maxZ: 6, surface: 'BRIDGE', hasRails: true },
+          { minX: 22.5, maxX: 33, minZ: -14, maxZ: 6, surface: 'BRIDGE', hasRails: true },
+          { minX: -12, maxX: -5, minZ: -41, maxZ: -24.5, surface: 'BRIDGE', hasRails: true },
+          { minX: 5, maxX: 12, minZ: -41, maxZ: -24.5, surface: 'BRIDGE', hasRails: true },
+          { minX: -16, maxX: 16, minZ: -56, maxZ: -39.5, surface: 'PATH' },
+        ],
+        walls: [
+          { minX: -14, maxX: -10, minZ: 4, maxZ: 7.5, height: 4.5, isPillar: true },
+          { minX: 10, maxX: 14, minZ: 4, maxZ: 7.5, height: 4.5, isPillar: true },
+          { minX: -14, maxX: -10, minZ: -17, maxZ: -13.5, height: 4.5, isPillar: true },
+          { minX: 10, maxX: 14, minZ: -17, maxZ: -13.5, height: 4.5, isPillar: true },
+          { minX: -3, maxX: 3, minZ: -7.5, maxZ: -4.5, height: 3.2, emissiveCrimson: true },
+        ],
+        keycardSpot: [0, -11],
+        terminalSpot: [0, -11],
+        relaySpots: [],
+        exitPos: [0, -51],
+        enemySlots: [
+          { x: 0, z: -18, px: 0, pz: -11, role: 'BOSS' },
+          { x: -17, z: -3, px: -28, pz: -3, role: 'RUSHER' },
+          { x: 17, z: -3, px: 28, pz: -3, role: 'DRONE' },
+          { x: -18, z: -21, role: 'SNIPER' },
+          { x: 18, z: -21, role: 'ENFORCER' },
+          { x: 0, z: 9, px: 8, pz: 9, role: 'FRONT' },
+        ],
+        pickupSlots: [
+          { x: -9, z: 40 },
+          { x: -28, z: -4 },
+          { x: 28, z: -4 },
+          { x: 0, z: -45 },
         ],
       };
   }
@@ -572,7 +705,7 @@ function buildWorldScenery(
 ): SceneryProp[] {
   const props: SceneryProp[] = [];
 
-  const isOnWalkable = (x: number, z: number, pad = 2.6) =>
+  const isOnWalkable = (x: number, z: number, pad = 2.8) =>
     platforms.some(
       (p) =>
         x >= p.minX - pad &&
@@ -581,15 +714,14 @@ function buildWorldScenery(
         z <= p.maxZ + pad,
     );
 
-  // Place rich perimeter landmarks outside walkable bridges/courtyards so paths remain 100% clear
   const zBands = [46, 36, 26, 16, 6, -4, -14, -24, -34, -44, -54];
-  const xOffsets = [-38, -28, -20, -14, 14, 20, 28, 38];
+  const xOffsets = [-40, -30, -21, -14, 14, 21, 30, 40];
 
   for (let zi = 0; zi < zBands.length; zi++) {
     const z = zBands[zi];
     for (let xi = 0; xi < xOffsets.length; xi++) {
       const x = xOffsets[xi] + ((zi % 2 === 0 ? 1 : -1) * 1.4);
-      if (isOnWalkable(x, z, 3.2)) continue;
+      if (isOnWalkable(x, z, 3.4)) continue;
 
       if (theme === 'JUNGLE') {
         if ((zi + xi) % 3 === 0) {
@@ -606,7 +738,7 @@ function buildWorldScenery(
       } else if (theme === 'CARGO_SHIP') {
         if ((zi + xi) % 4 === 0) {
           props.push({ kind: 'CRANE', x, z, h: 18, rotY: x < 0 ? 0 : Math.PI });
-        } else if (Math.abs(x) <= 30) {
+        } else if (Math.abs(x) <= 32) {
           const colors = [0xb91c1c, 0x1d4ed8, 0xd97706, 0x0f766e];
           props.push({
             kind: 'CONTAINER',
@@ -619,7 +751,7 @@ function buildWorldScenery(
           });
         }
       } else if (theme === 'CITY') {
-        if (Math.abs(x) >= 22) {
+        if (Math.abs(x) >= 24) {
           props.push({
             kind: 'SKYSCRAPER',
             x: x + (x < 0 ? -6 : 6),
@@ -632,19 +764,18 @@ function buildWorldScenery(
           props.push({ kind: 'STREETLAMP', x, z, rotY: x < 0 ? Math.PI / 2 : -Math.PI / 2 });
         }
       } else if (theme === 'SPACESHIP') {
-        if ((zi + xi) % 3 === 0 && Math.abs(x) >= 20) {
+        if ((zi + xi) % 3 === 0 && Math.abs(x) >= 22) {
           props.push({
             kind: 'SHUTTLE_POD',
             x,
             z,
             rotY: x < 0 ? Math.PI / 2 : -Math.PI / 2,
           });
-        } else if (Math.abs(x) >= 18 && zi % 2 === 0) {
+        } else if (Math.abs(x) >= 20 && zi % 2 === 0) {
           props.push({ kind: 'SPACESHIP_RIB', x, z, h: 12 });
         }
       } else {
-        // MAIN_CENTRE
-        if ((zi + xi) % 2 === 0 && Math.abs(x) >= 20) {
+        if ((zi + xi) % 2 === 0 && Math.abs(x) >= 22) {
           props.push({
             kind: 'MONUMENT',
             x,
@@ -658,43 +789,34 @@ function buildWorldScenery(
     }
   }
 
-  // Grand focal landmark beyond the north exit portal
   if (theme === 'CITY' || theme === 'MAIN_CENTRE' || isBoss) {
     props.push({
       kind: theme === 'CITY' ? 'SKYSCRAPER' : 'MONUMENT',
       x: 0,
-      z: -66,
+      z: -68,
       w: 14,
       h: 34,
       d: 14,
     });
   } else if (theme === 'CARGO_SHIP') {
-    props.push({ kind: 'CRANE', x: -16, z: -60, h: 22, rotY: 0.4 });
-    props.push({ kind: 'CRANE', x: 16, z: -60, h: 22, rotY: -0.4 });
+    props.push({ kind: 'CRANE', x: -16, z: -63, h: 22, rotY: 0.4 });
+    props.push({ kind: 'CRANE', x: 16, z: -63, h: 22, rotY: -0.4 });
   } else if (theme === 'SPACESHIP') {
-    props.push({ kind: 'SHUTTLE_POD', x: 0, z: -61, rotY: 0 });
+    props.push({ kind: 'SHUTTLE_POD', x: 0, z: -64, rotY: 0 });
   } else if (theme === 'JUNGLE') {
-    props.push({ kind: 'TREE', x: -12, z: -60, h: 14 });
-    props.push({ kind: 'TREE', x: 12, z: -60, h: 15 });
+    props.push({ kind: 'TREE', x: -12, z: -63, h: 14 });
+    props.push({ kind: 'TREE', x: 12, z: -63, h: 15 });
   }
 
   return props;
 }
 
-const THEME_CYCLE: WorldTheme[] = [
-  'JUNGLE',
-  'CARGO_SHIP',
-  'CITY',
-  'SPACESHIP',
-  'MAIN_CENTRE',
-];
-
-const THEME_DEFAULT_LAYOUT: Record<WorldTheme, MultiZoneLayoutId[]> = {
-  JUNGLE: ['CANOPY_TWIN_BRIDGES', 'S_CURVE_VIADUCT'],
-  CARGO_SHIP: ['FREIGHTER_CONVOY_DECK', 'TRIPLE_LANE_SPAN'],
-  CITY: ['TRIPLE_LANE_SPAN', 'CROSS_CENTRE_PLAZA'],
-  SPACESHIP: ['CROSS_CENTRE_PLAZA', 'FREIGHTER_CONVOY_DECK'],
-  MAIN_CENTRE: ['CITADEL_BOSS_SPAN', 'CROSS_CENTRE_PLAZA'],
+const ACT_WORLD_THEMES: Record<1 | 2 | 3 | 4 | 5, WorldTheme> = {
+  1: 'JUNGLE',
+  2: 'CARGO_SHIP',
+  3: 'CITY',
+  4: 'SPACESHIP',
+  5: 'MAIN_CENTRE',
 };
 
 const MISSION_ROTATION: MissionType[] = [
@@ -705,20 +827,16 @@ const MISSION_ROTATION: MissionType[] = [
 ];
 
 function generateLevel(id: ChapterId): LevelConfig {
-  const worldIdx = (id - 1) % THEME_CYCLE.length;
-  const worldTheme = THEME_CYCLE[worldIdx];
+  const act = (Math.floor((id - 1) / 10) + 1) as 1 | 2 | 3 | 4 | 5;
+  const slotInAct = (id - 1) % 10;
+  const worldTheme = ACT_WORLD_THEMES[act];
   const biome = BIOME_PALETTES[worldTheme];
   const isBoss = id % 5 === 0;
   const missionType: MissionType = isBoss
     ? 'BOSS_HUNT'
-    : MISSION_ROTATION[(id - 1) % MISSION_ROTATION.length];
+    : MISSION_ROTATION[slotInAct % MISSION_ROTATION.length];
 
-  const cycleNum = Math.floor((id - 1) / 5);
-  const candidateLayouts = THEME_DEFAULT_LAYOUT[worldTheme];
-  const layout = isBoss
-    ? 'CITADEL_BOSS_SPAN'
-    : candidateLayouts[cycleNum % candidateLayouts.length];
-  const arena = buildMultiZoneBlueprint(layout, isBoss, Math.floor(id / 5));
+  const arena = buildUniqueActBlueprint(slotInAct);
   const scenery = buildWorldScenery(worldTheme, arena.platforms, isBoss);
 
   const progress = (id - 1) / (TOTAL_CHAPTERS - 1);
@@ -753,7 +871,7 @@ function generateLevel(id: ChapterId): LevelConfig {
           fireInterval: Math.max(1.7, 2.45 - progress * 0.65),
           windupTime: Math.max(0.7, 0.98 - progress * 0.25),
           speed: 2.1 + progress * 0.7,
-          range: 40,
+          range: 42,
         };
       }
       if (slot.role === 'RUSHER' && id >= 2) {

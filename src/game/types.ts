@@ -134,6 +134,7 @@ export interface HudSnapshot {
   objectiveText: string;
   objectiveProgress: number;
   isAimingAtEnemy: boolean;
+  isScoped: boolean;
   hitMarkerTimer: number;
   damageFlash: number;
   kills: number;
@@ -207,49 +208,49 @@ export const CHAPTER_IDS: ChapterId[] = Array.from({ length: TOTAL_CHAPTERS }, (
 
 const BOSS_NAMES: Record<number, { name: string; title: string; line: string }> = {
   5: {
-    name: 'THE GATEKEEPER // CENTRE WARDEN',
-    title: 'MAIN CENTRE GATE',
-    line: 'DR. VANCE: "THE GATEKEEPER CONTROLS THE MAIN CENTRE BRIDGES! USE THE PLAZA COVER AND DROP HIM!"',
+    name: 'THE GATEKEEPER // JUNGLE WARDEN',
+    title: 'CANOPY COLOSSEUM',
+    line: 'DR. VANCE: "THE GATEKEEPER CONTROLS THE JUNGLE BRIDGES! USE THE RUINS COVER AND DROP HIM!"',
   },
   10: {
-    name: 'IRON SENTINEL-X // CITADEL GUARDIAN',
-    title: 'CENTRE COMMAND RING',
-    line: 'OMEGA-AI: "IRON SENTINEL-X DEPLOYED AT MAIN CENTRE. YOU WILL NOT PASS SECTOR 10."',
+    name: 'IRON SENTINEL-X // ACT I BOSS',
+    title: 'TEMPLE BRIDGE CITADEL',
+    line: 'OMEGA-AI: "IRON SENTINEL-X DEPLOYED AT JUNGLE EXIT. YOU WILL NOT REACH THE DOCKS."',
   },
   15: {
-    name: 'PYRO-CORE JUGGERNAUT // HEAVY UNIT',
-    title: 'CENTRAL REACTOR PLAZA',
-    line: 'DR. VANCE: "PYRO-CORE JUGGERNAUT IN THE MAIN CENTRE COURTYARD! KEEP MOVING ACROSS THE BRIDGES!"',
+    name: 'PYRO-CORE JUGGERNAUT // DECK BOSS',
+    title: 'FREIGHTER MID-SPAN',
+    line: 'DR. VANCE: "PYRO-CORE JUGGERNAUT ON THE CARGO SHIP DECK! FLANK AROUND THE CONTAINERS!"',
   },
   20: {
     name: 'REACTOR OVERLORD // ACT II BOSS',
-    title: 'GRAND CITADEL SPAN',
-    line: 'OMEGA-AI: "REACTOR OVERLORD ONLINE. NO OPERATIVE HAS SURVIVED LEVEL 20."',
+    title: 'BOW HELIPAD CITADEL',
+    line: 'OMEGA-AI: "REACTOR OVERLORD ONLINE. NO OPERATIVE HAS ESCAPED THE CARGO CONVOY."',
   },
   25: {
-    name: 'CRYO-STALKER PRIME // HUNTER',
-    title: 'MAIN CENTRE BRIDGE',
-    line: 'DR. VANCE: "CRYO-STALKER PRIME IS STALKING THE CENTRAL BRIDGES — TAKE HIM OUT!"',
+    name: 'CRYO-STALKER PRIME // METRO HUNTER',
+    title: 'SKYLINE COLOSSEUM',
+    line: 'DR. VANCE: "CRYO-STALKER PRIME IS HUNTING ON THE CITY OVERPASS — TAKE HIM OUT!"',
   },
   30: {
     name: 'ABYSSAL EXECUTIONER // ACT III BOSS',
-    title: 'COMMAND MONUMENT',
-    line: 'OMEGA-AI: "ABYSSAL EXECUTIONER ENGAGED. YOUR SINGLE BREATH ENDS HERE."',
+    title: 'METRO TOWER CITADEL',
+    line: 'OMEGA-AI: "ABYSSAL EXECUTIONER ENGAGED. THIS CITY BELONGS TO OMEGA."',
   },
   35: {
-    name: 'CIPHER COMMANDER // NEXUS WARD',
-    title: 'CITADEL NEXUS',
-    line: 'DR. VANCE: "CIPHER COMMANDER LOCKED DOWN THE MAIN CENTRE LIFT! BREAK HIS SHIELDS!"',
+    name: 'CIPHER COMMANDER // HANGAR WARD',
+    title: 'REACTOR BAY SPAN',
+    line: 'DR. VANCE: "CIPHER COMMANDER LOCKED DOWN THE SPACESHIP AIRLOCK! BREAK HIS SHIELDS!"',
   },
   40: {
     name: 'OMEGA AVATAR MK-I // ACT IV BOSS',
-    title: 'MAINFRAME CROWN',
-    line: 'OMEGA-AI: "FACE MY AVATAR AT THE HEART OF THE MAIN CENTRE AND KNEEL!"',
+    title: 'DREADNOUGHT BRIDGE',
+    line: 'OMEGA-AI: "FACE MY AVATAR ABOARD HELIOS-1 BEFORE YOU EVER SEE EARTH AGAIN!"',
   },
   45: {
-    name: 'SKYLINE TITAN // CITADEL GUARD',
-    title: 'UPPER SKYBRIDGE',
-    line: 'DR. VANCE: "SKYLINE TITAN BLOCKS THE HELIPAD BRIDGE! ONLY 5 LEVELS TO FREEDOM!"',
+    name: 'SKYLINE TITAN // INNER GUARD',
+    title: 'CENTRE PLAZA SPAN',
+    line: 'DR. VANCE: "SKYLINE TITAN BLOCKS THE MAIN CENTRE CAUSEWAY! ONLY 5 LEVELS TO FREEDOM!"',
   },
   50: {
     name: 'THE WARDEN // OMEGA PRIME',
@@ -265,57 +266,137 @@ const WORLD_CYCLE_META: {
 }[] = [
   {
     worldLabel: 'JUNGLE OUTPOST',
-    titles: ['CANOPY BREACH', 'MOSSY RAVINE', 'JUNGLE BRIDGE', 'ANCIENT RUINS', 'TROPIC BASE'],
+    titles: [
+      'CANOPY BREACH',
+      'MOSSY RAVINE',
+      'TWIN ROPE BRIDGES',
+      'TEMPLE CAUSEWAY',
+      'CANOPY COLOSSEUM',
+      'CROSS-VALLEY SPAN',
+      'DIAMOND GORGE',
+      'OVERGROWN VIADUCT',
+      'HIGHLAND TRENCH',
+      'TEMPLE BRIDGE CITADEL',
+    ],
     beats: [
-      'Cross the wooden suspension bridges over the jungle ravine and capture the outpost keycard.',
-      'Push through dense jungle trees and clear OMEGA scouts guarding the mossy bunker path.',
-      'Shoot the red lockdown relays across the twin jungle canopy walkways.',
-      'Hold the ruined temple courtyard while drones sweep above the jungle floor.',
-      'Navigate the overgrown jungle trenches and secure the extraction lift.',
+      'Cross the twin canopy bridges above the jungle ravine and capture the outpost keycard.',
+      'Weave along the S-curve jungle viaduct and hack the riverside comms terminal.',
+      'Blast the red lockdown relays across the three parallel jungle gorge walkways.',
+      'Sweep OMEGA squads across the overgrown jungle bridge yards.',
+      'Defeat THE GATEKEEPER guarding the mid-jungle canopy colosseum.',
+      'Cross the main crossroads island and side flank bridges to reach the deep jungle gate.',
+      'Split across the twin diamond gorge bridges and destroy OMEGA supply relays.',
+      'Fight through the double-cross jungle overpass to unlock the mountain lift.',
+      'Breach the fortified jungle causeway and clear all defenders before the final temple.',
+      'Bring down IRON SENTINEL-X at the Jungle Citadel to reach the Cargo Fleet!',
     ],
   },
   {
     worldLabel: 'CARGO SHIP',
-    titles: ['FREIGHTER STERN', 'CONTAINER MAZE', 'OCEAN GANGWAY', 'CARGO CRANE DECK', 'BOW BRIDGE'],
+    titles: [
+      'FREIGHTER STERN',
+      'PORT-STARBOARD RUN',
+      'TRIPLE GANGWAYS',
+      'CONTAINER MAZE',
+      'FREIGHTER MID-SPAN',
+      'CONVOY CROSSROADS',
+      'SPLIT HULL DECK',
+      'STORM OVERPASS',
+      'IRON BULKHEADS',
+      'BOW HELIPAD CITADEL',
+    ],
     beats: [
-      'Board the OMEGA cargo freighter, weave between shipping containers, and cross the deck bridges.',
-      'Eliminate shock rushers ambushing along the steel ocean gangways.',
-      'Override the ship bridge terminal amidst towering steel freight containers.',
-      'Destroy lockdown relays linking the port and starboard cargo ship walkways.',
-      'Fight across the storm-lit cargo vessel bow to unlock the extraction chopper pad.',
+      'Board the OMEGA cargo ship across twin ocean gangways and seize the bridge keycard.',
+      'Follow the S-curve ship catwalks over open ocean to hack the navigation console.',
+      'Shatter lockdown relays spanning the three parallel steel cargo decks.',
+      'Clear shock rushers weaving between stacked freight containers.',
+      'Defeat PYRO-CORE JUGGERNAUT across the mid-ship cargo deck bridges.',
+      'Advance across the central ship plaza and port/starboard wing bridges.',
+      'Flank along the diamond hull bridges above crashing ocean waves.',
+      'Cross the storm-swept cargo viaduct and eliminate snipers on the upper deck.',
+      'Fight down the heavily armored main freighter causeway to reach the bow.',
+      'Eliminate REACTOR OVERLORD on the Bow Helipad Citadel to drop into Metro City!',
     ],
   },
   {
     worldLabel: 'METRO CITY',
-    titles: ['DOWNTOWN AVENUE', 'SKYBRIDGE PLAZA', 'HIGHWAY OVERPASS', 'CONCRETE JUNCTION', 'CITY TOWER'],
+    titles: [
+      'DOWNTOWN SKYBRIDGE',
+      'HIGHWAY S-VIADUCT',
+      'THREE-LANE AVENUE',
+      'CONCRETE OVERPASS',
+      'SKYLINE COLOSSEUM',
+      'CIVIC CROSSROADS',
+      'DIAMOND SKYWAY',
+      'EAST-WEST FREEWAY',
+      'CITADEL BOULEVARD',
+      'METRO TOWER CITADEL',
+    ],
     beats: [
-      'Advance down the sunlit city boulevard between skyscrapers and cross the central overpass.',
-      'Clear sniper turrets perched along the metro plaza paths and street barricades.',
-      'Cross twin city skybridges to grab the Municipal Sector Keycard.',
-      'Shatter OMEGA relay towers blocking the downtown city avenues.',
-      'Sweep all enemy squads across the city crossroads to open the metro lift.',
+      'Cross the sunlit downtown skybridges between skyscrapers to grab the transit keycard.',
+      'Push up the S-curve city highway ramps and override the traffic lock terminal.',
+      'Destroy red OMEGA relays across the three-lane metro highway bridges.',
+      'Clear sniper turrets perched along the elevated concrete overpasses.',
+      'Bring down CRYO-STALKER PRIME inside the Metro Skyline Colosseum.',
+      'Secure the Grand City Crossroads and both east/west side avenue bridges.',
+      'Traverse the twin diamond skyways overlooking downtown streets.',
+      'Sweep OMEGA patrols along the double-cross metro freeway spans.',
+      'Charge up the fortified city boulevard toward OMEGA Metro Tower.',
+      'Defeat ABYSSAL EXECUTIONER atop Metro Tower Citadel to board the Orbital Spaceship!',
     ],
   },
   {
     worldLabel: 'ORBITAL SPACESHIP',
-    titles: ['HANGAR BAY 01', 'STARSHIP BRIDGE', 'WARP CORRIDOR', 'SHUTTLE CATWALK', 'COMMAND DECK'],
+    titles: [
+      'HANGAR BAY 01',
+      'STARSHIP VIADUCT',
+      'WARP CATWALKS',
+      'SHUTTLE DECKS',
+      'REACTOR BAY SPAN',
+      'NEXUS CROSSROADS',
+      'ION RING BRIDGES',
+      'GRAVITY OVERPASS',
+      'TITANIUM CAUSEWAY',
+      'DREADNOUGHT BRIDGE',
+    ],
     beats: [
-      'Infiltrate Orbital Dreadnought HELIOS-1 across glowing starship energy bridges.',
-      'Outmaneuver hovering security drones patrolling the titanium hangar paths.',
-      'Hack the starship navigation bridge terminal before airlocks seal.',
-      'Blast the warp-core relays suspending the starship extraction shuttle.',
-      'Purge elite guards along the flagship catwalks and breach the command deck.',
+      'Cross glowing cyan starship energy bridges to steal the Hangar Bay keycard.',
+      'Navigate the S-curve dreadnought catwalks and hack the flight deck terminal.',
+      'Shoot the warp-core lockdown relays across the three parallel orbital decks.',
+      'Purge hovering security drones patrolling between docked shuttle pods.',
+      'Defeat CIPHER COMMANDER inside the Starship Reactor Bay.',
+      'Control the central orbital hub and both starboard/port hangar wing bridges.',
+      'Cross the diamond ion-ring bridges suspended over the deep starfield abyss.',
+      'Push across the double-cross gravity overpass to breach the flagship core.',
+      'Break through the titanium flagship causeway under heavy enforcer fire.',
+      'Destroy OMEGA AVATAR MK-I on the Dreadnought Bridge to descend on Main Centre!',
     ],
   },
   {
     worldLabel: 'MAIN CENTRE',
-    titles: ['CENTRAL PLAZA', 'RADIAL BRIDGES', 'CITADEL HUB', 'COMMAND FORUM', 'APEX CITADEL'],
+    titles: [
+      'OUTER GATE BRIDGES',
+      'CITADEL VIADUCT',
+      'TRIPLE CROWN SPAN',
+      'MONUMENT YARDS',
+      'CENTRE PLAZA SPAN',
+      'GRAND RADIAL HUB',
+      'GOLD DIAMOND BRIDGE',
+      'NEXUS OVERPASS',
+      'APEX CAUSEWAY',
+      'MAIN CENTRE CITADEL',
+    ],
     beats: [
-      'Cross the grand radial bridges converging on the Main Centre monument.',
-      'Engage OMEGA’s elite garrison across the multi-path Main Centre courtyard.',
-      'Defeat the Sector Commander guarding the Main Centre extraction spire.',
-      'Control all four bridges around the Main Centre hub to unseal the citadel gate.',
-      'Reach the Main Centre summit and bring down OMEGA’s supreme commander.',
+      'Cross the golden outer bridges of the Main Centre to claim the Citadel keycard.',
+      'Ascend the S-curve monument viaduct and hack the inner security terminal.',
+      'Shatter the final power relays across all three Main Centre approach bridges.',
+      'Sweep OMEGA’s elite guard squads between the central monument towers.',
+      'Eliminate SKYLINE TITAN defending the Main Centre Plaza.',
+      'Seize the Grand Radial Hub and both flanking wing plazas of the Main Centre.',
+      'Cross the twin gold-rimmed diamond spans leading toward the inner spire.',
+      'Fight across the final nexus overpass under heavy sniper and drone fire.',
+      'Storm the fortified Apex Causeway straight to OMEGA Prime’s throne room.',
+      'Defeat THE WARDEN // OMEGA PRIME atop Main Centre Citadel and escape on one breath!',
     ],
   },
 ];
@@ -324,20 +405,18 @@ function buildChapterMetadata(): Record<ChapterId, ChapterMeta> {
   const out: Record<ChapterId, ChapterMeta> = {};
   for (let id = 1; id <= TOTAL_CHAPTERS; id++) {
     const act = (Math.floor((id - 1) / 10) + 1) as 1 | 2 | 3 | 4 | 5;
-    const worldIdx = (id - 1) % 5;
-    const cycleNum = Math.floor((id - 1) / 5);
+    const worldIdx = act - 1;
+    const slotInAct = (id - 1) % 10;
     const world = WORLD_CYCLE_META[worldIdx];
     const boss = BOSS_NAMES[id];
-    const title = boss ? boss.title : world.titles[cycleNum % world.titles.length];
-    const sectorName = `${world.worldLabel} // SEC-${String(id).padStart(2, '0')}`;
+    const title = boss ? boss.title : world.titles[slotInAct];
+    const sectorName = `${world.worldLabel} // ACT ${act}-${slotInAct + 1}`;
     const progressLabel = `Ch. ${id}/50 - ${title}`.slice(0, 80);
-    const beat = boss
-      ? `Boss Encounter: Defeat ${boss.name} across the ${world.worldLabel} bridges.`
-      : world.beats[cycleNum % world.beats.length];
+    const beat = world.beats[slotInAct];
     const speaker = boss
       ? id % 10 === 0
-        ? 'OMEGA-AI // BOSS ALERT'
-        : 'DR. ELENA VANCE // ALERT'
+        ? 'OMEGA-AI // ACT FINALE'
+        : 'DR. ELENA VANCE // BOSS ALERT'
       : id % 3 === 0
         ? 'OMEGA-AI // INTERCEPT'
         : 'DR. ELENA VANCE // COMMS';
